@@ -217,7 +217,9 @@ function App() {
     [project, setProject] = useState(demoName)
   const [boards, setBoards] = useState([]),
     [board, setBoard] = useState(null)
-  const [page, setPage] = useState(''),
+  const [page, setPage] = useState(() =>
+    new URLSearchParams(location.search).get('exemplo') === 'cafeteria' ? 'upload' : '',
+  ),
     [drawer, setDrawer] = useState(false)
   const [dates, setDates] = useState([]),
     [choices, setChoices] = useState([])

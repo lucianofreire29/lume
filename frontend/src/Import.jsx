@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { UploadCloud, FileSpreadsheet, Download } from 'lucide-react'
 import { api } from './data'
 
+const sampleName = 'Cafeteria-2025.xlsx'
 const fields = {
   period: 'Mês ou data',
   income: 'Faturamento',
@@ -15,6 +16,21 @@ export default function Import({ onImport, project }) {
   const [selection, setSelection] = useState({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  async function useSample() {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch('/' + sampleName)
+      if (!response.ok) throw new Error()
+      const blob = await response.blob()
+      await read(new File([blob], sampleName, { type: blob.type }))
+    } catch {
+      setError('Não foi possível carregar o exemplo. Tente novamente.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function read(source, index = 0, confirm = false) {
     if (!source || busy) return
     setError('')
@@ -74,6 +90,20 @@ export default function Import({ onImport, project }) {
         <b>{file?.name || 'Clique ou arraste sua planilha aqui'}</b>
         <small>Excel (.xlsx) ou CSV · até 5 MB e 10 mil linhas</small>
       </label>
+      {!preview && (
+        <div className="sample">
+          <div>
+            <b>Cafeteria 2025</b>
+            <small>48 registros fictícios · 12 meses · 4 categorias</small>
+          </div>
+          <button className="subtle" disabled={busy} onClick={useSample}>
+            Usar exemplo
+          </button>
+          <a href={'/' + sampleName} download={sampleName}>
+            <Download /> Baixar Excel
+          </a>
+        </div>
+      )}
       {preview?.sheets.length > 1 && (
         <label>
           Aba do Excel

@@ -1135,3 +1135,18 @@ tr:nth-child(even) {
     width: 48%;
   }
 }
+
+.sample {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 0;
+  border-block: 1px solid var(--border);
+}
+.sample div {
+  flex: 1 1 250px;
+}
+.sample small {
+  margin-top: 4px;
+}
