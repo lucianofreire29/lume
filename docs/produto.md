@@ -19,7 +19,7 @@ Por exemplo, Luciano é proprietário do seu espaço pessoal, editor na Loja Cen
 | Editor | Cria e edita projetos, importa planilhas e configura dashboards. |
 | Visualizador | Consulta dashboards e aplica filtros temporários, sem editar ou baixar as planilhas originais. |
 
-O espaço pessoal tem apenas seu proprietário. O gerenciamento de equipes pode ser liberado em uma etapa posterior. A estrutura de dados já deve comportar ambos os tipos de espaço.
+O espaço pessoal tem apenas seu proprietário. Para trabalhar em equipe, a empresa escolhe Pro ou Premium. Os limites se aplicam ao espaço empresarial, e uma pessoa pode participar de várias empresas com o mesmo login.
 
 ## Primeira experiência proposta
 
@@ -43,6 +43,7 @@ O espaço pessoal tem apenas seu proprietário. O gerenciamento de equipes pode 
 | Alternar entre empresas com o mesmo login | Limpar os dados da tela anterior e carregar apenas projetos, permissões e cotas do espaço escolhido. |
 | Tentar editar como visualizador | Bloquear a gravação mesmo que a pessoa seja editora em outra empresa. |
 | Remover uma pessoa da equipe | Impedir novos acessos ao espaço pela API, inclusive com a sessão anterior. Manter os projetos da empresa e o acesso aos demais espaços. |
+| Atingir o limite de operadores | No Basic, manter o espaço pessoal individual. No Pro, impedir a entrada de um quarto operador. No Premium, aceitar o 11º somente após a contratação de uma vaga extra. |
 | Abrir um painel de um espaço sem vínculo | Impedir leitura e alterações, inclusive por acesso direto à API. |
 | Fechar e reabrir a página | Recuperar a planilha, o layout, os filtros salvos e as preferências de aparência da conta sem exigir novo envio. |
 | Interromper o envio ou provocar erro de leitura | Apagar arquivos temporários e mostrar uma mensagem útil sem revelar o conteúdo da planilha nos logs. |
@@ -55,6 +56,11 @@ O lançamento prevê **sete dias sem cartão** para experimentar os recursos Pro
 | Recurso | Teste | Basic | Pro | Premium |
 | --- | --- | --- | --- | --- |
 | Prazo | 7 dias | Mensal | Mensal | Mensal |
+| Espaço pessoal | Sim | Sim | Sim | Sim |
+| Espaço empresarial | A definir | Não | Sim | Sim |
+| Operadores incluídos por assinatura | A definir | 1 | 3 | 10 |
+| Gestão de equipe e permissões | A definir | Não | Sim | Sim |
+| Contratação de operadores adicionais | Não | Não | Não | Sim |
 | Geração por regras e editor visual | Sim | Sim | Sim | Sim |
 | Esmeralda, Azul e modos de exibição | Sim | Sim | Sim | Sim |
 | Assistente de IA | Limitado | Não | Sim | Sim |
@@ -62,7 +68,9 @@ O lançamento prevê **sete dias sem cartão** para experimentar os recursos Pro
 | Créditos de IA propostos | 10 no período | 0 | 100 por mês | 500 por mês |
 | Preço mensal proposto | Sem custo | R$ 19,90 | R$ 39,90 | R$ 79,90 |
 
-**Para validar durante os testes** — as cotas, o custo de cada operação de IA, os preços e os limites de projetos e painéis são hipóteses. O teste precisa permitir experimentar a IA antes da abertura comercial. O armazenamento do plano do cliente é medido pelos arquivos privados, separadamente do espaço do PostgreSQL no Neon.
+**Contagem proposta** — cada membro ativo ocupa uma vaga no espaço, incluindo o proprietário e os visualizadores. Assim, no Pro o proprietário pode trabalhar com mais duas pessoas. No Premium, ao atingir dez membros, o proprietário pode contratar vagas adicionais. Um convite por si só não gera cobrança.
+
+**Para validar durante os testes** — as cotas de armazenamento e IA, o custo de cada operação de IA, os preços e os limites de projetos e painéis são hipóteses. O teste precisa permitir experimentar a IA antes da abertura comercial. O armazenamento do plano do cliente é medido pelos arquivos privados, separadamente do espaço do PostgreSQL no Neon.
 
 Ao alcançar a cota, mostrar o consumo e permitir liberar espaço ou mudar de plano. Preservar os projetos existentes. Definir antes do lançamento o que ocorre com os arquivos após o teste, cancelamento ou redução de plano. A proposta inicial é permitir consulta e download por 30 dias após o teste, com aviso antes da remoção.
 
@@ -75,6 +83,7 @@ Ao alcançar a cota, mostrar o consumo e permitir liberar espaço ou mudar de pl
 
 ## Decisões em aberto
 
-- Em quais planos liberar convites de equipe, quantos membros incluir e como tratar operadores adicionais?
+- Os visualizadores devem ocupar vagas? Qual será o preço de cada vaga extra no Premium?
+- O teste de sete dias permitirá convidar uma equipe e, em caso afirmativo, com quantas vagas?
 - Quais tamanhos de planilha e volumes de uso representam os primeiros clientes?
 - Qual serviço oferece a melhor combinação de armazenamento privado, custo e recuperação de arquivos para o piloto?

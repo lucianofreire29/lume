@@ -32,7 +32,7 @@ Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera 
 - **Editor híbrido** — o Lirio gera o primeiro painel a partir das colunas confirmadas. A pessoa pode mover, redimensionar e configurar os gráficos. O editor e a geração por regras funcionam sem créditos de IA.
 - **Aparência por usuário** — Esmeralda como padrão e Azul corporativo como alternativa em todos os planos. Os modos Claro, Escuro e Sistema preservam a identidade de cada relatório.
 - **Projetos persistentes** — planilhas em armazenamento privado de objetos e referências no Neon. O painel volta a abrir sem reenviar o arquivo.
-- **Assinaturas** — teste de sete dias sem cartão e três planos pagos. O Pro e o Premium incluem IA, com mais armazenamento no Premium.
+- **Assinaturas** — teste de sete dias sem cartão e três planos pagos. O Basic inclui 1 operador. O Pro e o Premium oferecem IA e gestão de equipes para 3 e 10 operadores, respectivamente. O Premium oferece mais armazenamento e permite contratar operadores adicionais.
 
 ## Documentação
 

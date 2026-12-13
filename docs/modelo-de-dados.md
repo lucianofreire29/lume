@@ -35,9 +35,15 @@ As tabelas usam identificadores internos UUID e datas com fuso horário (`timest
 | `projects` | `id`, `workspace_id`, `name` | Chave estrangeira obrigatória para `workspaces.id`. Indexar por espaço. |
 | `files` | `id`, `project_id`, `object_key`, `original_name`, `size_bytes`, `status` | Chave privada única no armazenamento, tamanho inteiro de 64 bits não negativo e estado da importação. |
 | `dashboards` | `id`, `project_id`, `file_id`, `title`, `config`, `updated_at` | Uma chave estrangeira composta de `(project_id, file_id)` para o par único `files(project_id, id)` impede referenciar arquivos de outro projeto. |
-| `plans` | `id`, `code`, `version`, `price_cents`, `storage_limit_bytes`, `ai_credits`, `limits` | Cada combinação de código e versão é única. Manter versões anteriores para preservar as condições contratadas. |
-| `subscriptions` | `id`, `workspace_id`, `plan_id`, `status`, `starts_at`, `ends_at` | Vincula o espaço à versão do plano. O teste tem fim definido sete dias após o início e limites próprios. |
+| `plans` | `id`, `code`, `version`, `price_cents`, `storage_limit_bytes`, `ai_credits`, `included_seats`, `teams_enabled`, `extra_seats_enabled`, `limits` | Cada combinação de código e versão é única. Manter versões anteriores para preservar as condições contratadas. |
+| `subscriptions` | `id`, `workspace_id`, `plan_id`, `extra_seats`, `status`, `starts_at`, `ends_at` | Vincula o espaço à versão do plano. O teste tem fim definido sete dias após o início e limites próprios. |
 | `usage_records` | `id`, `subscription_id`, `kind`, `quantity`, `occurred_at`, `operation_id` | Cada operação de consumo tem identificador único para evitar débito duplicado em uma repetição. |
+
+## Vagas por assinatura
+
+Conforme os [planos aprovados](produto.md#assinaturas-e-teste), `included_seats` vale 1 no Basic, 3 no Pro e 10 no Premium. Pro e Premium habilitam `teams_enabled`. Apenas o Premium habilita `extra_seats_enabled`. O espaço pessoal permanece individual em qualquer plano.
+
+Para espaços empresariais, a capacidade é a soma de `plans.included_seats` e `subscriptions.extra_seats`. A segunda parcela é um inteiro não negativo com valor inicial zero e representa apenas vagas extras já contratadas. Contar os membros do espaço conforme a regra comercial, sem somar os vínculos que eles tenham com outras empresas.
 
 ## Preferências e relatórios
 
@@ -73,10 +79,11 @@ Exemplo de configuração do painel **Resultado mensal**
 
 - **Propriedade** — garantir um único proprietário por espaço. O espaço pessoal não aceita outros membros. No empresarial, transferir a propriedade em uma transação antes de permitir a saída do proprietário. Repetir o primeiro login não pode criar espaços duplicados.
 - **Acesso** — aplicar os [perfis de cada espaço](produto.md#espaços-de-trabalho) antes de consultar ou alterar os projetos, arquivos e painéis. Uma pessoa pode editar em um espaço e apenas visualizar em outro. Ler e alterar preferências somente pelo UID autenticado. Uma troca de plano mantém as preferências.
+- **Vagas** — se dois convites forem aceitos simultaneamente para a última vaga, somente um novo membro poderá entrar. Repetir o aceite do mesmo convite não pode ocupar outra vaga.
 - **Cota** — somar os bytes dos arquivos mantidos em todos os projetos do espaço de trabalho, inclusive reservas em andamento. Reservar a cota em uma transação no banco e conferir o tamanho real antes da confirmação. Dois envios simultâneos não podem ultrapassar a cota. Liberar reservas abandonadas.
 - **Arquivo em uso** — antes de substituir a planilha, conferir quais dashboards dependem dela e validar todos os mapeamentos. Se houver incompatibilidade, manter a versão anterior até a correção. Bloquear a exclusão de um arquivo referenciado até que a pessoa resolva os vínculos.
 - **Assinatura** — impedir períodos ativos sobrepostos no mesmo espaço e repetição indevida do teste. Validar a data de término e a disponibilidade de créditos no servidor. Uma operação repetida com o mesmo identificador deve consumir créditos uma única vez.
 
 ## Decisões comerciais pendentes
 
-Definir quais planos permitem equipes, quantos operadores estão incluídos e quem tem direito ao teste de sete dias ao criar novos espaços empresariais. Pagamentos e histórico de conversas de IA serão detalhados na etapa comercial.
+Confirmar a contagem dos visualizadores, o preço de vagas adicionais no Premium e as regras de equipe para o teste de sete dias. Pagamentos e histórico de conversas de IA serão detalhados na etapa comercial.

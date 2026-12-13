@@ -46,6 +46,7 @@ Propomos começar com e-mail e senha gerenciados pelo Firebase, incluindo recupe
 - O servidor valida o token com `firebase_admin.auth.verify_id_token` no projeto correto. Se ele for inválido ou estiver vencido, responde com HTTP 401.
 - A API identifica a pessoa pelo `uid` verificado. Em cada operação, consulta o vínculo ativo em `workspace_members` e confere o perfil exigido pela ação. O identificador de espaço enviado pelo cliente serve apenas para selecionar o contexto.
 - Restringir a consulta ao espaço autorizado e conferir o vínculo do projeto com esse espaço antes de acessar qualquer arquivo, dashboard ou crédito. Retornar HTTP 404 para recursos ausentes ou fora do espaço e HTTP 403 para uma operação proibida pelo perfil dentro dele.
+- Ao aceitar um convite, a API confere a permissão de gestão de equipe do [plano do espaço](produto.md#assinaturas-e-teste) e a quantidade de vagas disponíveis. A inclusão do membro e a verificação final da vaga ocorrem na mesma transação, com bloqueio por espaço.
 - Ao alternar de espaço, limpar os resultados em tela, separar o cache por usuário e espaço e ignorar respostas pendentes do espaço anterior. A remoção de um membro deve bloquear suas próximas requisições mesmo com um token do Firebase ainda válido.
 - Ao sair, limpar a sessão do cliente e os resultados em memória. As credenciais administrativas do Firebase e a conexão do Neon ficam apenas no servidor, fora do Git e das variáveis públicas do Vite.
 
@@ -61,7 +62,7 @@ Propomos usar SQLAlchemy com psycopg e migrações versionadas pelo Alembic. Usa
 | --- | --- |
 | Processar planilhas grandes | Medir tempo e memória antes de adotar filas e processos em segundo plano. |
 | Perguntas em português | Fazer a IA escolher uma operação permitida. O pandas calcula a resposta. Exibir filtros e período, evitar transmitir a planilha a terceiros e manter a chave de IA no servidor. |
-| Gestão de equipes | Definir a liberação por plano, o fluxo de convites e a política de cobrança por operador. |
+| Gestão de equipes | Definir o fluxo de convites, a participação no teste e o preço das vagas adicionais no Premium. |
 
 ## Referências
 
