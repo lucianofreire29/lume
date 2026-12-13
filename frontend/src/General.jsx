@@ -156,8 +156,8 @@ export function General({ board, report, open, filter }) {
         <LayoutList />
         <h2>{report.filtered.length} registros</h2>
         <p>
-          Escolha uma coluna de texto para agrupar ou um valor para medir. Identificadores não são
-          somados.
+          Agrupe por texto ou identificador para contar registros. Para somar ou calcular a média,
+          escolha um indicador numérico.
         </p>
         <button className="subtle" onClick={() => open('remap')}>
           Ajustar colunas

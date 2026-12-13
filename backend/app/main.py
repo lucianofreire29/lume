@@ -73,7 +73,9 @@ async def upload(
         if period not in metadata["options"]["period"] or (
             category != -1 and category not in metadata["options"]["category"]
         ):
-            raise InvalidSheet("Selecione uma data válida e uma categoria de texto.")
+            raise InvalidSheet(
+                "Confira a data e use texto ou um identificador para agrupar."
+            )
         result = await run_in_threadpool(
             analyze, frame, period, income, expense, category
         )

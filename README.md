@@ -21,7 +21,11 @@ As sugestões usam os cabeçalhos e os valores da tabela. O campo de período of
 | Chamados | Registros por status e mês de abertura |
 | Indicadores | Eficiência média por equipe e mês |
 
-Para outras tabelas, a **Análise geral** oferece contagem de linhas, soma ou média. Datas e agrupamentos são opcionais. Cada linha conta como um registro, inclusive quando um identificador se repete. Valores vazios ficam fora de somas e médias. Confira a prévia para detectar classificações incorretas.
+Em **Vendas**, a sugestão prioriza a soma de **Valor Final** ou **Valor Total** sobre o preço unitário. Um **ID Loja** que aparece em várias linhas pode ser sugerido como agrupamento. Para comparar produtos, selecione **Produto** em **Ajustar colunas → Agrupar por**.
+
+Identificadores podem agrupar e filtrar registros. Para contar as linhas por loja, escolha **ID Loja** em **Agrupar por** e **Contar registros** em **Indicador**. Cada linha conta como um registro, inclusive quando um código de venda se repete. Os códigos ficam fora das opções de soma e média.
+
+Para outras tabelas, a **Análise geral** oferece contagem de linhas, soma ou média. Datas e agrupamentos são opcionais. Valores vazios ficam fora de somas e médias. Confira a prévia para detectar classificações incorretas.
 
 Use CSV ou XLSX com até 5 MB, 10 mil linhas e 80 colunas, títulos distintos na primeira linha e sem totais. No CSV, use ponto para milhares e vírgula para casas decimais. Na análise financeira, use valores positivos em reais.
 

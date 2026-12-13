@@ -62,7 +62,7 @@ class TestProfiles(unittest.TestCase):
         self.assertEqual(preview["profile"], "Logística")
         self.assertEqual(preview["options"]["period"], [1, 2])
         self.assertEqual(preview["options"]["metric"], [4, 5])
-        self.assertEqual(preview["options"]["category"], [3])
+        self.assertEqual(preview["options"]["category"], [0, 3])
         self.assertEqual(preview["options"]["income"], [5])
         fields = preview["fields"]
         self.assertEqual(fields["operation"], "mean")
@@ -80,6 +80,69 @@ class TestProfiles(unittest.TestCase):
             self.assertEqual(
                 self.import_csv(data, **(fields | invalid)).status_code, 422
             )
+
+    def test_sales_by_store(self):
+        data = (
+            "Código Venda;Data;ID Loja;Produto;Quantidade;Valor Unitário;Valor Final\n"
+            "501;01/01/2025;Centro;Livro;2;10;20\n"
+            "502;02/01/2025;Norte;Livro;3;10;30\n"
+            "503;03/01/2025;Centro;Caneta;4;2;8"
+        )
+        preview = self.import_csv(data).json()
+        fields = preview["fields"]
+        self.assertEqual(fields["profile"], "Vendas")
+        self.assertEqual(preview["options"]["category"], [0, 2, 3])
+        self.assertEqual(preview["options"]["metric"], [4, 5, 6])
+        self.assertEqual(
+            (fields["metric"], fields["operation"], fields["category"]), (6, "sum", 2)
+        )
+        report = self.import_csv(data, **fields).json()
+        self.assertEqual(report["group"], "ID Loja")
+        self.assertEqual(
+            sum(r["value"] for r in report["rows"] if r["category"] == "Centro"), 28
+        )
+        financial = preview["presets"]["Financeiro"] | {"category": 2}
+        self.assertEqual(financial["income"], 6)
+        rows = self.import_csv(data, **financial).json()["rows"]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(sum(r["income"] for r in rows), 5800)
+
+    def test_numeric_ids_group_and_count_but_never_sum_or_average(self):
+        data = "ID Loja;Valor Final\n001;20\n002;15\n001;30"
+        preview = self.import_csv(data).json()
+        fields = preview["fields"]
+        self.assertEqual(fields["category"], 0)
+        self.assertEqual(preview["options"]["metric"], [1])
+        count = self.import_csv(
+            data, **(fields | {"metric": -1, "operation": "count"})
+        ).json()
+        self.assertEqual(
+            [row["category"] for row in count["rows"]], ["001", "002", "001"]
+        )
+        self.assertEqual(
+            sum(r["value"] for r in count["rows"] if r["category"] == "001"), 2
+        )
+        for op in ("sum", "mean"):
+            bad = fields | {"metric": 0, "category": -1, "operation": op}
+            self.assertEqual(self.import_csv(data, **bad).status_code, 422)
+
+    def test_expense_total_is_not_sales_income(self):
+        data = "Mês;Valor Total de Despesas;Faturamento\nMarço;30;100"
+        fields = self.import_csv(data).json()["fields"]
+        self.assertEqual(
+            (fields["mode"], fields["income"], fields["expense"]), ("finance", 2, 1)
+        )
+
+    def test_individual_identifier_is_manual_only(self):
+        data = "Código Venda;Valor Unitário;Valor_Final\n001;30;60\n002;10;40"
+        preview = self.import_csv(data).json()
+        self.assertEqual(preview["fields"]["category"], -1)
+        self.assertEqual(preview["fields"]["metric"], 2)
+        self.assertEqual(preview["options"]["category"], [0])
+        fields = preview["fields"] | {"category": 0}
+        self.assertEqual(
+            self.import_csv(data, **fields).json()["group"], "Código Venda"
+        )
 
     def test_change_profile(self):
         data = "Produto;Estoque;Quantidade;Departamento\nTeste;14;3;Atendimento"

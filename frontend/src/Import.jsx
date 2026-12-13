@@ -136,6 +136,13 @@ function Mapping({ preview, selection, change, startEditing }) {
             Restaurar sugestão
           </button>
         )}
+        {editing && types[selection.category]?.type === 'id' && (
+          <small>
+            Use {columns[selection.category]} para agrupar e filtrar.
+            {!financial &&
+              ' Para contar as linhas de cada grupo, escolha “Contar registros” em Indicador.'}
+          </small>
+        )}
         {!financial && omitted > 0 && (
           <p>
             {omitted === 1

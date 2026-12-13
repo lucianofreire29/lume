@@ -38,6 +38,7 @@ O espaço pessoal tem apenas seu proprietário. Para trabalhar em equipe, a empr
 | Importar o exemplo de estoque sem datas | Somar 372 unidades e permitir trocar categoria por produto no painel. |
 | Importar o exemplo de logística | Permitir alternar entre envio e entrega. Excluir frete e transportadora da lista de datas. |
 | Importar chamados | Contar registros por status. Excluir protocolos das métricas numéricas. |
+| Importar vendas com ID Loja repetido, produto, valor unitário e valor final | Sugerir a soma do valor final por loja. Permitir filtrar e contar linhas por identificador. Impedir soma ou média de códigos. |
 | Somar `R$ 1.234,56` e `0,44` em formato brasileiro | O total exibido é R$ 1.235,00. |
 | Encontrar valor vazio, data ambígua ou número ilegível | Mostrar a linha e a coluna afetadas. Pedir correção ou exclusão explícita da linha antes de apresentar um total definitivo. |
 | Receber só uma coluna de vendas | Mostrar as vendas e indicar que faltam despesas para calcular o resultado. |

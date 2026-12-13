@@ -7,7 +7,7 @@ from .finance import MONTHS, InvalidSheet, cents, key, month_id
 
 DATE_HINT = r"\b(data|date|mes|month|competencia|periodo|ano|referencia)\b"
 ID_HINT = r"\b(id|codigo|cod|cpf|cnpj|telefone|celular|cep|matricula|sku|protocolo|documento|identificador|numero)\b"
-INCOME = r"\b(faturamento|receitas?|vendas?|income|revenue|sales|entradas?)\b"
+SALES_TOTALS = "valor final|valor total"
 EXPENSE = r"\b(despesas?|custos?|gastos?|saidas?|expense|cost)\b"
 CURRENCY = r"\b(valor|preco|salario|frete|lucro|custos?|orcamento|remuneracao|faturamento|receitas?|despesas?|revenue|income|expense)\b"
 AVERAGE = r"\b(taxa|media|medio|nota|tempo|duracao|dias|idade|prazo|preco|percentual|eficiencia|satisfacao|nps|salario|indice|unitario)\b"
@@ -53,9 +53,9 @@ PROFILES = [
     ),
     (
         "Vendas",
-        r"vendas?|vendedor|produto|pedido|cliente|faturamento",
-        r"produto|vendedor|categoria|cliente|regiao",
-        r"faturamento|valor total|vendas|receita|total|valor|quantidade",
+        r"vendas?|vendedor|produto|pedido|cliente|faturamento|valor final",
+        r"loja|filial|produto|vendedor|categoria|cliente|regiao",
+        SALES_TOTALS + "|faturamento|receita|total|vendas|valor|quantidade",
     ),
 ]
 
@@ -128,7 +128,18 @@ def suggest(frame, sheets):
     numbers = [
         i for i, v in enumerate(info) if v["type"] in ("number", "money", "percent")
     ]
-    groups = [i for i, v in enumerate(info) if v["type"] == "text"]
+    groups = [i for i, v in enumerate(info) if v["type"] in ("text", "id")]
+    # Deixe os códigos individuais disponíveis para ajuste manual. Apenas
+    # sugira identificadores de lojas ou filiais com registros recorrentes.
+    suggested_groups = [
+        i
+        for i in groups
+        if info[i]["type"] == "text"
+        or (
+            re.fullmatch(r"(?:id|cod|codigo) (?:da )?(?:loja|filial)", names[i])
+            and info[i]["distinct"] < len(frame) - info[i]["missing"]
+        )
+    ]
     finance = []
     for i in numbers:
         if info[i]["type"] != "money" and re.search(
@@ -157,22 +168,25 @@ def suggest(frame, sheets):
         "mes|competencia|data da venda|data de abertura|data",
         dates[0] if dates else -1,
     )
-    income = next(
-        (
+    income = pick(
+        [
             i
             for i in finance
-            if re.search(INCOME, names[i])
+            if not re.search(EXPENSE, names[i])
             and not re.search(
                 r"\b(qtd|quantidade|unidades|volume|preco|custo|numero)\b", names[i]
             )
-        ),
-        -1,
+        ],
+        SALES_TOTALS + "|faturamento|receitas?|vendas?|income|revenue|sales|entradas?",
     )
     expense = next(
         (i for i in finance if re.search(EXPENSE, names[i]) and i != income), -1
     )
     if income < 0 and expense >= 0:
-        income = pick([i for i in finance if i != expense], "valor total|valor")
+        income = pick(
+            [i for i in finance if not re.search(EXPENSE, names[i])],
+            SALES_TOTALS + "|valor",
+        )
     for i in numbers:
         info[i]["operation"] = (
             "mean"
@@ -182,10 +196,10 @@ def suggest(frame, sheets):
 
     def preset(title, group_hint="", measure_hint=""):
         category = pick(
-            groups,
+            suggested_groups,
             group_hint + "|categoria|grupo|status|tipo|regiao|cidade|setor",
             min(
-                groups,
+                suggested_groups,
                 key=lambda i: (
                     info[i]["distinct"] if info[i]["distinct"] > 1 else len(frame) + 1
                 ),
