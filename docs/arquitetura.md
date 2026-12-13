@@ -2,7 +2,7 @@
 
 [Voltar à visão geral](../README.md) · [Fluxo e testes](produto.md)
 
-A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. As bibliotecas de apoio, o método de login e a retenção de arquivos são propostas para discussão. Este documento orienta a implementação futura.
+A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. As planilhas ficam em armazenamento privado de objetos. As bibliotecas de apoio, o método de login, o fornecedor de armazenamento e o prazo de retenção após cancelamento continuam em discussão. Este documento orienta a implementação futura.
 
 ## Como o painel será gerado
 
@@ -15,6 +15,7 @@ flowchart TD
   B -->|Ler e calcular| C[pandas]
   C -->|Indicadores e avisos| B
   B <-->|Usuários e configurações| N[(PostgreSQL no Neon)]
+  B <-->|Planilhas privadas| O[Armazenamento de objetos]
   B -->|Resultados em JSON| A
 ```
 
@@ -22,12 +23,15 @@ flowchart TD
 2. **Autenticação.** O Firebase fornece um token de identidade. A API Python valida o token antes de processar a planilha ou consultar um painel.
 3. **Prévia.** A API recebe o CSV ou XLSX via HTTPS. O pandas lê os cabeçalhos e uma amostra. Para Excel, propomos o mecanismo openpyxl. O usuário confirma a aba, as colunas e a convenção de números e datas.
 4. **Análise.** O pandas valida os registros, calcula indicadores e devolve os resultados e eventuais avisos. O navegador mostra os gráficos e as linhas usadas nos cálculos.
-5. **Persistência.** Ao salvar, a API grava o título e as opções do painel no PostgreSQL. Para reabrir, recupera a configuração e pede a planilha atualizada.
+5. **Persistência.** A API guarda a planilha validada no armazenamento privado de objetos e grava no Neon o identificador, o tamanho e o vínculo com o projeto. Ao salvar o dashboard, registra o mapeamento, os componentes, os filtros e a aparência do relatório.
+6. **Reabertura.** A API verifica o acesso ao projeto, recupera o arquivo pela chave privada e processa os dados com pandas. O React carrega as preferências pessoais e o painel salvo.
 
 ## Tratamento da planilha
 
-**Proposta de retenção mínima.** O navegador mantém a referência ao arquivo durante a sessão. Para cada prévia ou análise, envia o arquivo com as opções pertinentes. A API processa a requisição e libera os dados e arquivos temporários, inclusive em erro. Isso simplifica a exclusão, mas pode repetir o envio ao mudar filtros. Vamos medir o efeito com planilhas representativas.
+O armazenamento de objetos é separado da capacidade do banco PostgreSQL. O Cloudflare R2 é um candidato para o piloto. Avaliar custos de operações, transferência, disponibilidade e exclusão antes de escolher o fornecedor.
 
+- Verificar a cota da conta no servidor antes de aceitar um envio. Reservar espaço, validar o arquivo e confirmar o tamanho real. Limpar cópias temporárias e reservas em caso de falha.
+- Manter os objetos privados, com chaves geradas pelo servidor. Conferir o acesso ao projeto antes de cada leitura, download ou alteração. Planejar a reconciliação de objetos sem registro e registros sem objeto.
 - Restringir tipo, tamanho, linhas, colunas, tamanho descompactado de XLSX e tempo de processamento. Definir os limites após testes. Não executar macros ou fórmulas do arquivo.
 - Interpretar datas e moedas em português brasileiro. Pedir confirmação para datas ambíguas, separadores decimais incertos ou despesas registradas com sinal negativo.
 - Preservar a precisão monetária com leitura decimal e conversão para centavos inteiros. Somar apenas linhas válidas e aplicar os mesmos filtros aos cartões, gráficos e tabela. Não contar totais da planilha como novos lançamentos.
@@ -46,31 +50,7 @@ Propomos começar com e-mail e senha gerenciados pelo Firebase, incluindo recupe
 
 ## Modelo relacional no Neon
 
-Uma conta pode ter vários painéis. A chave interna permite trocar o e-mail sem alterar vínculos. O identificador externo do Firebase é texto. A senha fica sob gestão do Firebase.
-
-| Tabela | Coluna | Tipo PostgreSQL | Função |
-| --- | --- | --- | --- |
-| users | id | uuid | Chave primária gerada pelo banco |
-| users | firebase_uid | text | Obrigatório e único, vincula a conta à identidade verificada |
-| users | created_at | timestamptz | Data do primeiro acesso |
-| dashboards | id | uuid | Chave primária gerada pelo banco |
-| dashboards | owner_id | uuid | Chave estrangeira obrigatória para users.id, com índice |
-| dashboards | title | text | Nome obrigatório e não vazio |
-| dashboards | config | jsonb | Mapeamento e opções dos gráficos, com versão e validação |
-| dashboards | created_at, updated_at | timestamptz | Criação e última alteração |
-
-Exemplo de configuração salva para a planilha do [cenário inicial](../README.md)
-
-```json
-{
-  "version": 1,
-  "columns": { "period": "Mês", "income": "Vendas", "expense": "Despesas" },
-  "charts": ["monthly_comparison"],
-  "locale": "pt-BR"
-}
-```
-
-O banco relacional protege o vínculo entre usuário e painel. O campo JSONB acomoda tipos de gráficos diferentes. A API valida uma lista fechada de opções e rejeita linhas brutas ou resultados no campo de configuração.
+O [modelo de dados](modelo-de-dados.md) descreve contas, projetos, arquivos, dashboards, assinaturas e consumo. As [preferências de aparência](aparencia.md) pertencem ao usuário. A configuração do relatório pertence ao painel.
 
 Propomos usar SQLAlchemy com psycopg e migrações versionadas pelo Alembic. Usar conexão com TLS e pool do Neon para a API, conexão direta para migrações e um papel com permissões mínimas para a aplicação. O navegador só conversa com a API e o Firebase.
 
@@ -78,7 +58,6 @@ Propomos usar SQLAlchemy com psycopg e migrações versionadas pelo Alembic. Usa
 
 | Necessidade | Próxima decisão |
 | --- | --- |
-| Abrir o painel em outro aparelho sem reenviar dados | Comparar guardar agregados no PostgreSQL e armazenar o arquivo em serviço privado. Definir autorização, retenção e exclusão antes de guardar dados. |
 | Processar planilhas grandes | Medir tempo e memória antes de adotar filas e processos em segundo plano. |
 | Perguntas em português | Fazer a IA escolher uma operação permitida. O pandas calcula a resposta. Exibir filtros e período, evitar transmitir a planilha a terceiros e manter a chave de IA no servidor. |
 | Trabalho em equipe | Introduzir espaços, membros e permissões antes de compartilhar painéis. |

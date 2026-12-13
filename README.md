@@ -26,18 +26,22 @@ Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera 
 | Banco relacional | PostgreSQL no Neon | Relacionar cada usuário aos seus painéis e salvar as configurações. |
 | Autenticação | Firebase Authentication | Identificar quem entrou no app. A API verifica se a pessoa tem acesso ao painel solicitado. |
 
-## Propostas para a primeira versão
+## O que vamos construir
 
-- **Experiência** — painel próprio no navegador, inspirado no uso do Power BI. A exportação para o formato PBIX fica fora do escopo inicial.
-- **Comunicação** — FastAPI liga o React ao código Python. Vite e Recharts apoiam o desenvolvimento da interface.
-- **Privacidade** — a API recebe a planilha para análise temporária. O banco guarda o vínculo com a conta e as configurações do painel. Para reabrir a análise, a pessoa seleciona o arquivo novamente. A política de retenção ainda está em discussão.
-- **Inteligência artificial** — a ideia inclui perguntas em português sobre os dados. Primeiro vamos validar os cálculos e os filtros. O envio de informações a um modelo externo exige uma decisão separada.
+- **Editor híbrido** — o Lume gera o primeiro painel a partir das colunas confirmadas. A pessoa pode mover, redimensionar e configurar os gráficos. O editor e a geração por regras funcionam sem créditos de IA.
+- **Aparência por usuário** — Esmeralda como padrão e Azul corporativo como alternativa em todos os planos. Os modos Claro, Escuro e Sistema preservam a identidade de cada relatório.
+- **Projetos persistentes** — planilhas em armazenamento privado de objetos e referências no Neon. O painel volta a abrir sem reenviar o arquivo.
+- **Assinaturas** — teste de sete dias sem cartão e três planos pagos. O Pro e o Premium incluem IA, com mais armazenamento no Premium.
 
 ## Documentação
 
-1. [Produto e critérios de aceitação](docs/produto.md) descreve o fluxo da primeira versão e como testá-lo.
-2. [Arquitetura, dados e autenticação](docs/arquitetura.md) explica as escolhas propostas, as alternativas e os limites de acesso.
+| Documento | O que consultar |
+| --- | --- |
+| [Produto e planejamento](docs/produto.md) | Experiência, planos, prioridades e testes de aceitação |
+| [Aparência](docs/aparencia.md) | Temas da interface, modos e cores dos relatórios |
+| [Arquitetura](docs/arquitetura.md) | Fluxo de arquivos, processamento com pandas e autenticação |
+| [Modelo de dados](docs/modelo-de-dados.md) | Diagrama e proposta de relações no PostgreSQL |
 
 ## Próximo teste
 
-Validar com uma pessoa que já usa planilhas se ela consegue responder à pergunta sobre março e se aceitaria selecionar o arquivo novamente. Essa segunda resposta orienta a decisão de armazenar planilhas na nuvem.
+Verificar se uma lojista consegue encontrar o resultado de março, ajustar o gráfico e reabrir o painel em outro aparelho com a mesma planilha e as preferências da conta.
