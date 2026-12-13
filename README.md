@@ -27,6 +27,10 @@ Abra [localhost na porta 3000](http://localhost:3000). Para desenvolver com reca
 
 ## Verificações
 
+O [GitHub Actions](.github/workflows/ci.yml) executa os testes do frontend e do backend, a compilação do React e a [validação do PostgreSQL](database/README.md) em pushes, pull requests e execuções manuais. O fluxo usa um banco temporário e não publica o aplicativo.
+
+Para repetir as verificações do app com o ambiente virtual ativo, use os comandos abaixo.
+
 ```bash
 npm --prefix frontend test
 npm --prefix frontend run build
