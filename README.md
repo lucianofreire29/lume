@@ -2,7 +2,38 @@
 
 **Da planilha ao painel interativo, em português.** Lirio é o nome provisório de um app web para quem controla um negócio no Excel e quer analisar os resultados sem montar gráficos manualmente.
 
-> Em planejamento. Há uma configuração inicial de dependências, mas ainda não há uma aplicação executável, banco provisionado ou login ativo.
+> **Protótipo 0.1** — painel financeiro com React, FastAPI e pandas. Use dados fictícios. O perfil Luciano é demonstrativo. Os serviços de autenticação, banco, armazenamento permanente, IA e cobrança ainda não estão conectados.
+
+## Experimentar
+
+No projeto Loja Centro, filtre junho e confira R$ 42.000 em vendas. Clique em **Ver dados** para conferir os valores por categoria. Em **Importar planilha**, baixe o modelo de Excel ou selecione um arquivo CSV ou XLSX com até 5 MB, 10 mil linhas e 80 colunas. Selecione mês ou data e faturamento. Despesas e categoria são opcionais. Use valores positivos em reais, sem linhas de totais.
+
+A API recebe o arquivo para a prévia e novamente para o cálculo. O servidor processa os dados em memória. Recarregar a aba descarta os projetos e arquivos importados. O navegador guarda apenas as preferências de interface. Os gráficos e os destaques usam cálculos determinísticos.
+
+## Executar localmente
+
+Com Node.js 24 e Python 3.12 no Linux ou macOS, execute na raiz do repositório.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m uvicorn app.main:app --app-dir backend --port 3000
+```
+
+Abra [localhost na porta 3000](http://localhost:3000). Para desenvolver com recarregamento automático, rode a API na porta 9000 com `--reload` e execute `npm --prefix frontend run dev` em outro terminal. O Vite encaminha os pedidos de `/api` para a porta 9000.
+
+## Verificações
+
+```bash
+npm --prefix frontend test
+npm --prefix frontend run build
+(cd backend && python -m unittest discover -s tests -v)
+```
+
+O código da interface fica em `frontend/`, a API em `backend/` e as migrações de desenvolvimento em `database/`. Os documentos a seguir descrevem também funcionalidades planejadas para versões futuras.
 
 ## Uma pergunta para testar a ideia
 
