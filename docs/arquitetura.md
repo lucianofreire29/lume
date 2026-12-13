@@ -14,13 +14,13 @@ flowchart TD
   B -->|Verificar token| V[Firebase Admin SDK]
   B -->|Ler e calcular| C[pandas]
   C -->|Indicadores e avisos| B
-  B <-->|Usuários e configurações| N[(PostgreSQL no Neon)]
+  B <-->|Espaços, membros e configurações| N[(PostgreSQL no Neon)]
   B <-->|Planilhas privadas| O[Armazenamento de objetos]
   B -->|Resultados em JSON| A
 ```
 
 1. **Interface.** O React apresenta o exemplo, pede login para dados próprios e permite selecionar a planilha. Vite inicia o ambiente de desenvolvimento e Recharts desenha os gráficos.
-2. **Autenticação.** O Firebase fornece um token de identidade. A API Python valida o token antes de processar a planilha ou consultar um painel.
+2. **Autenticação.** O Firebase fornece um token de identidade. A API Python valida o token e confere as permissões no espaço ativo antes de processar a planilha ou consultar um painel.
 3. **Prévia.** A API recebe o CSV ou XLSX via HTTPS. O pandas lê os cabeçalhos e uma amostra. Para Excel, propomos o mecanismo openpyxl. O usuário confirma a aba, as colunas e a convenção de números e datas.
 4. **Análise.** O pandas valida os registros, calcula indicadores e devolve os resultados e eventuais avisos. O navegador mostra os gráficos e as linhas usadas nos cálculos.
 5. **Persistência.** A API guarda a planilha validada no armazenamento privado de objetos e grava no Neon o identificador, o tamanho e o vínculo com o projeto. Ao salvar o dashboard, registra o mapeamento, os componentes, os filtros e a aparência do relatório.
@@ -30,7 +30,7 @@ flowchart TD
 
 O armazenamento de objetos é separado da capacidade do banco PostgreSQL. O Cloudflare R2 é um candidato para o piloto. Avaliar custos de operações, transferência, disponibilidade e exclusão antes de escolher o fornecedor.
 
-- Verificar a cota da conta no servidor antes de aceitar um envio. Reservar espaço, validar o arquivo e confirmar o tamanho real. Limpar cópias temporárias e reservas em caso de falha.
+- Verificar a cota do espaço de trabalho no servidor antes de aceitar um envio. Reservar espaço, validar o arquivo e confirmar o tamanho real. Limpar cópias temporárias e reservas em caso de falha.
 - Manter os objetos privados, com chaves geradas pelo servidor. Conferir o acesso ao projeto antes de cada leitura, download ou alteração. Planejar a reconciliação de objetos sem registro e registros sem objeto.
 - Restringir tipo, tamanho, linhas, colunas, tamanho descompactado de XLSX e tempo de processamento. Definir os limites após testes. Não executar macros ou fórmulas do arquivo.
 - Interpretar datas e moedas em português brasileiro. Pedir confirmação para datas ambíguas, separadores decimais incertos ou despesas registradas com sinal negativo.
@@ -44,13 +44,14 @@ Propomos começar com e-mail e senha gerenciados pelo Firebase, incluindo recupe
 
 - O React usa o SDK web do Firebase e envia o token de identidade no cabeçalho `Authorization: Bearer <token>`.
 - O servidor valida o token com `firebase_admin.auth.verify_id_token` no projeto correto. Se ele for inválido ou estiver vencido, responde com HTTP 401.
-- A API identifica a conta pelo `uid` verificado. A criação atribui o dono no servidor. Listar, abrir, editar e excluir sempre restringem a consulta ao dono autenticado. O cliente não escolhe o proprietário.
-- Para um painel inexistente ou pertencente a outra conta, responder com HTTP 404. Testar duas contas e confirmar que a segunda não consegue ler nem modificar a primeira, mesmo conhecendo o identificador do painel.
+- A API identifica a pessoa pelo `uid` verificado. Em cada operação, consulta o vínculo ativo em `workspace_members` e confere o perfil exigido pela ação. O identificador de espaço enviado pelo cliente serve apenas para selecionar o contexto.
+- Restringir a consulta ao espaço autorizado e conferir o vínculo do projeto com esse espaço antes de acessar qualquer arquivo, dashboard ou crédito. Retornar HTTP 404 para recursos ausentes ou fora do espaço e HTTP 403 para uma operação proibida pelo perfil dentro dele.
+- Ao alternar de espaço, limpar os resultados em tela, separar o cache por usuário e espaço e ignorar respostas pendentes do espaço anterior. A remoção de um membro deve bloquear suas próximas requisições mesmo com um token do Firebase ainda válido.
 - Ao sair, limpar a sessão do cliente e os resultados em memória. As credenciais administrativas do Firebase e a conexão do Neon ficam apenas no servidor, fora do Git e das variáveis públicas do Vite.
 
 ## Modelo relacional no Neon
 
-O [modelo de dados](modelo-de-dados.md) descreve contas, projetos, arquivos, dashboards, assinaturas e consumo. As [preferências de aparência](aparencia.md) pertencem ao usuário. A configuração do relatório pertence ao painel.
+O [modelo de dados](modelo-de-dados.md) descreve contas, espaços, membros, projetos, arquivos, dashboards, assinaturas e consumo. As [preferências de aparência](aparencia.md) pertencem ao usuário. A configuração do relatório pertence ao painel.
 
 Propomos usar SQLAlchemy com psycopg e migrações versionadas pelo Alembic. Usar conexão com TLS e pool do Neon para a API, conexão direta para migrações e um papel com permissões mínimas para a aplicação. O navegador só conversa com a API e o Firebase.
 
@@ -60,7 +61,7 @@ Propomos usar SQLAlchemy com psycopg e migrações versionadas pelo Alembic. Usa
 | --- | --- |
 | Processar planilhas grandes | Medir tempo e memória antes de adotar filas e processos em segundo plano. |
 | Perguntas em português | Fazer a IA escolher uma operação permitida. O pandas calcula a resposta. Exibir filtros e período, evitar transmitir a planilha a terceiros e manter a chave de IA no servidor. |
-| Trabalho em equipe | Introduzir espaços, membros e permissões antes de compartilhar painéis. |
+| Gestão de equipes | Definir a liberação por plano, o fluxo de convites e a política de cobrança por operador. |
 
 ## Referências
 

@@ -6,9 +6,24 @@
 
 A primeira hipótese é que pequenos negócios que acompanham vendas e despesas no Excel ganharão tempo se conseguirem reutilizar a mesma análise a cada mês. Vamos observar como fazem a comparação hoje e onde surgem dúvidas.
 
+## Espaços de trabalho
+
+O Lirio adota o **modelo híbrido**. Ao entrar pela primeira vez, cada pessoa recebe um espaço pessoal privado. Com o mesmo login, ela pode participar de várias empresas e ter um perfil diferente em cada uma. O seletor de espaços mostra o nome do espaço ativo antes de criar um projeto ou enviar uma planilha.
+
+Por exemplo, Luciano é proprietário do seu espaço pessoal, editor na Loja Centro e visualizador na Loja Norte. Um arquivo enviado para a Loja Centro ocupa a cota dessa empresa. Ao mudar para a Loja Norte, ele vê somente os painéis permitidos ali e mantém o tema que escolheu.
+
+| Perfil no espaço | Permissões propostas |
+| --- | --- |
+| Proprietário | Administra o espaço, a assinatura e a equipe. Pode transferir a propriedade de um espaço empresarial. |
+| Administrador | Gerencia os projetos e os membros da equipe. Assinatura e transferência de propriedade ficam com o proprietário. |
+| Editor | Cria e edita projetos, importa planilhas e configura dashboards. |
+| Visualizador | Consulta dashboards e aplica filtros temporários, sem editar ou baixar as planilhas originais. |
+
+O espaço pessoal tem apenas seu proprietário. O gerenciamento de equipes pode ser liberado em uma etapa posterior. A estrutura de dados já deve comportar ambos os tipos de espaço.
+
 ## Primeira experiência proposta
 
-1. A pessoa explora um exemplo fictício sem cadastro. Para analisar seu próprio CSV ou XLSX, entra pelo Firebase, cria um projeto e confirma o envio para armazenamento privado. O Lume informa o espaço disponível.
+1. A pessoa explora um exemplo fictício sem cadastro. Para analisar seu próprio CSV ou XLSX, entra pelo Firebase, escolhe um espaço em que pode editar, cria um projeto e confirma o envio para armazenamento privado. O Lirio informa o espaço disponível.
 2. Para XLSX com várias abas, a pessoa escolhe uma delas. Uma prévia mostra os cabeçalhos, algumas linhas e os tipos detectados.
 3. O app sugere as colunas de período, receita e despesa. A pessoa confirma ou corrige o mapeamento. Uma coluna de categoria é opcional.
 4. O painel mostra receita, despesa e resultado, um gráfico por período e uma tabela para conferência. Um filtro de período ou categoria atualiza todas as visualizações.
@@ -25,7 +40,10 @@ A primeira hipótese é que pequenos negócios que acompanham vendas e despesas 
 | Receber só uma coluna de vendas | Mostrar as vendas e indicar que faltam despesas para calcular o resultado. |
 | Atualizar a planilha com nomes de colunas diferentes | Pedir confirmação do novo mapeamento. Preservar a configuração anterior até salvar. |
 | Filtrar um período sem registros | Mostrar o estado vazio e oferecer a opção de limpar o filtro. |
-| Usar outra conta | Impedir leitura e alterações do painel da primeira conta, inclusive por acesso direto à API. |
+| Alternar entre empresas com o mesmo login | Limpar os dados da tela anterior e carregar apenas projetos, permissões e cotas do espaço escolhido. |
+| Tentar editar como visualizador | Bloquear a gravação mesmo que a pessoa seja editora em outra empresa. |
+| Remover uma pessoa da equipe | Impedir novos acessos ao espaço pela API, inclusive com a sessão anterior. Manter os projetos da empresa e o acesso aos demais espaços. |
+| Abrir um painel de um espaço sem vínculo | Impedir leitura e alterações, inclusive por acesso direto à API. |
 | Fechar e reabrir a página | Recuperar a planilha, o layout, os filtros salvos e as preferências de aparência da conta sem exigir novo envio. |
 | Interromper o envio ou provocar erro de leitura | Apagar arquivos temporários e mostrar uma mensagem útil sem revelar o conteúdo da planilha nos logs. |
 | Enviar uma solicitação sem credencial válida | A API deve rejeitá-la antes de processar os dados. |
@@ -51,12 +69,12 @@ Ao alcançar a cota, mostrar o consumo e permitir liberar espaço ou mudar de pl
 ## Etapas de entrega
 
 1. **Protótipo para testes internos** — importar CSV e XLSX fictícios, validar os cálculos, gerar gráficos automaticamente e testar o editor e os [dois temas](aparencia.md).
-2. **Projetos privados** — conectar Firebase, PostgreSQL e armazenamento de objetos. Salvar arquivos, preferências e painéis. Validar a separação entre contas e o limite de armazenamento.
+2. **Projetos privados** — conectar Firebase, PostgreSQL e armazenamento de objetos. Salvar arquivos, preferências e painéis. Validar a separação entre espaços, as permissões por perfil e o limite de armazenamento de cada espaço.
 3. **Piloto comercial** — habilitar o assistente de IA, testar créditos e limites e configurar o teste de sete dias e as assinaturas. Validar os custos antes de fechar preços.
-4. **Evolução** — avaliar exportação em PDF, identidade visual da empresa nos relatórios, colaboração, compartilhamento e painel administrativo.
+4. **Evolução** — avaliar exportação em PDF, identidade visual da empresa nos relatórios, edição simultânea, compartilhamento externo e painel administrativo.
 
 ## Decisões em aberto
 
-- No primeiro lançamento, cada conta gerencia seus próprios projetos ou uma empresa já precisa de vários operadores com permissões diferentes?
+- Em quais planos liberar convites de equipe, quantos membros incluir e como tratar operadores adicionais?
 - Quais tamanhos de planilha e volumes de uso representam os primeiros clientes?
 - Qual serviço oferece a melhor combinação de armazenamento privado, custo e recuperação de arquivos para o piloto?

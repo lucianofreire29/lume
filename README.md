@@ -1,12 +1,12 @@
-# Lume
+# Lirio
 
-**Da planilha ao painel interativo, em português.** Lume é o nome provisório de um app web para quem controla um negócio no Excel e quer analisar os resultados sem montar gráficos manualmente.
+**Da planilha ao painel interativo, em português.** Lirio é o nome provisório de um app web para quem controla um negócio no Excel e quer analisar os resultados sem montar gráficos manualmente.
 
 > Em planejamento. Há uma configuração inicial de dependências, mas ainda não há uma aplicação executável, banco provisionado ou login ativo.
 
 ## Uma pergunta para testar a ideia
 
-Uma lojista anota vendas e despesas todo mês. Ela quer saber quanto sobrou em março e comparar o resultado com fevereiro. Ao abrir seu arquivo, ela confere quais colunas representam o período, as vendas e as despesas. O Lume calcula o resultado e atualiza o painel quando ela muda o filtro.
+Uma lojista anota vendas e despesas todo mês. Ela quer saber quanto sobrou em março e comparar o resultado com fevereiro. Ao abrir seu arquivo, ela confere quais colunas representam o período, as vendas e as despesas. O Lirio calcula o resultado e atualiza o painel quando ela muda o filtro.
 
 | Mês | Vendas | Despesas | Resultado esperado |
 | --- | ---: | ---: | ---: |
@@ -23,12 +23,13 @@ Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera 
 | --- | --- | --- |
 | Interface | React com JavaScript | Exibir a prévia da planilha, os filtros e os gráficos. |
 | Análise | Python com pandas | Ler CSV e Excel, validar dados e calcular indicadores. |
-| Banco relacional | PostgreSQL no Neon | Relacionar cada usuário aos seus painéis e salvar as configurações. |
+| Banco relacional | PostgreSQL no Neon | Relacionar usuários, espaços de trabalho, projetos e configurações. |
 | Autenticação | Firebase Authentication | Identificar quem entrou no app. A API verifica se a pessoa tem acesso ao painel solicitado. |
 
 ## O que vamos construir
 
-- **Editor híbrido** — o Lume gera o primeiro painel a partir das colunas confirmadas. A pessoa pode mover, redimensionar e configurar os gráficos. O editor e a geração por regras funcionam sem créditos de IA.
+- **Espaços pessoais e empresariais** — um único login dá acesso ao espaço pessoal e às empresas das quais a pessoa participa. Cada espaço tem seus próprios projetos, permissões e limites.
+- **Editor híbrido** — o Lirio gera o primeiro painel a partir das colunas confirmadas. A pessoa pode mover, redimensionar e configurar os gráficos. O editor e a geração por regras funcionam sem créditos de IA.
 - **Aparência por usuário** — Esmeralda como padrão e Azul corporativo como alternativa em todos os planos. Os modos Claro, Escuro e Sistema preservam a identidade de cada relatório.
 - **Projetos persistentes** — planilhas em armazenamento privado de objetos e referências no Neon. O painel volta a abrir sem reenviar o arquivo.
 - **Assinaturas** — teste de sete dias sem cartão e três planos pagos. O Pro e o Premium incluem IA, com mais armazenamento no Premium.

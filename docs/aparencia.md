@@ -1,4 +1,4 @@
-# Aparência do Lume
+# Aparência do Lirio
 
 [Visão geral](../README.md) · [Produto](produto.md) · [Modelo de dados](modelo-de-dados.md)
 
@@ -23,7 +23,7 @@ Usar os mesmos componentes React com variáveis CSS para fundo, superfície, tex
 
 ## O que pertence ao dashboard
 
-A identidade do relatório é independente da preferência pessoal. Por exemplo, uma pessoa pode trabalhar com o Lume em Esmeralda escuro e entregar ao cliente um relatório branco com gráficos azuis. Se depois escolher Azul corporativo, a paleta, os filtros, o layout e a exportação desse relatório permanecem iguais.
+A identidade do relatório é independente da preferência pessoal. Por exemplo, uma pessoa pode trabalhar com o Lirio em Esmeralda escuro e entregar ao cliente um relatório branco com gráficos azuis. Se depois escolher Azul corporativo, a paleta, os filtros, o layout e a exportação desse relatório permanecem iguais.
 
 - **Conta** — `user_preferences.theme`, `color_mode`, `language` e `sidebar_collapsed` são sincronizados via API para a pessoa autenticada. Salvar a opção `system` permite que cada dispositivo resolva o modo localmente.
 - **Dashboard** — `dashboards.config.appearance` guarda a paleta e o fundo do relatório. O editor mostra o resultado final dentro de uma área independente da interface externa. Definir a paleta inicial ao criar o painel, sem depender da última pessoa que o abriu.
