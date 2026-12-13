@@ -60,3 +60,56 @@ export async function api(url, options) {
     throw Error(typeof result.detail === 'string' ? result.detail : 'Confira a seleção de colunas.')
   return result
 }
+
+export function summarizeTable(board, from, to, categories) {
+  const active = new Set(categories)
+  const filtered = board.rows.filter(
+    (r) =>
+      (!board.date || (r.period >= from && r.period <= to)) &&
+      (!active.size || active.has(r.category)),
+  )
+  const actual = filtered.filter((r) => r.value != null)
+  const groups = new Map(),
+    periods = new Map()
+  function accumulate(map, key, row) {
+    const item = map.get(key) || { name: key, total: 0, count: 0 }
+    item.count++
+    item.total += row.value
+    map.set(key, item)
+  }
+  for (const row of actual) {
+    if (board.group) accumulate(groups, row.category, row)
+    if (board.date) accumulate(periods, row.period, row)
+  }
+  const score = (total, count) => (board.operation === 'mean' ? total / count : total)
+  const aggregate = (map) =>
+    Array.from(map.values(), (item) => ({ ...item, value: score(item.total, item.count) }))
+  const rank = aggregate(groups).sort((a, b) => b.value - a.value)
+  const monthly = aggregate(periods).map((item) => ({ ...item, name: monthLabel(item.name) }))
+  const series = board.date
+    ? monthly
+    : board.group
+      ? rank
+      : actual.map((r) => ({ name: 'Linha ' + r.line, value: r.value, count: 1 }))
+  const values = actual.map((r) => r.value)
+  const total = values.reduce((a, b) => a + b, 0)
+  return {
+    filtered,
+    series,
+    rank,
+    monthly,
+    actual: actual.length,
+    score: score(total, actual.length),
+    mean: total / actual.length,
+    min: Math.min(...values),
+    max: Math.max(...values),
+  }
+}
+
+export function formatMetric(value, kind) {
+  if (value == null || !Number.isFinite(value)) return '—'
+  if (kind === 'money') return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  return (
+    value.toLocaleString('pt-BR', { maximumFractionDigits: 4 }) + (kind === 'percent' ? '%' : '')
+  )
+}

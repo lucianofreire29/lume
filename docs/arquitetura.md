@@ -4,6 +4,12 @@
 
 A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. As planilhas ficam em armazenamento privado de objetos. As bibliotecas de apoio, o método de login, o fornecedor de armazenamento e o prazo de retenção após cancelamento continuam em discussão. Este documento orienta a implementação futura.
 
+## Importação disponível no protótipo
+
+A API lê uma tabela por vez com o módulo CSV ou openpyxl e cria um DataFrame. O módulo [profiles.py](../backend/app/profiles.py) verifica os valores das colunas e combina os tipos encontrados com os cabeçalhos. A prévia devolve três linhas de amostra, tipos, opções compatíveis e sugestões por área. A escolha de uma área preenche os campos, que continuam editáveis.
+
+Na confirmação, a API relê o arquivo e valida os campos. Para finanças, calcula os totais em centavos por mês e categoria. Para as demais análises, envia os registros normalizados. O navegador aplica os filtros e recalcula soma, média ou contagem a partir dessas linhas. Os ajustes reutilizam o arquivo na memória da aba e substituem o painel da sessão. A arquitetura abaixo descreve a versão planejada com contas e persistência.
+
 ## Como o painel será gerado
 
 ```mermaid

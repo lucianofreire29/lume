@@ -1,4 +1,4 @@
-"""Leitura temporária de resumos financeiros em formato brasileiro."""
+"""Leitura temporária de tabelas e análise financeira em formato brasileiro."""
 
 import csv
 import re
@@ -70,6 +70,17 @@ def clean(value):
     return str(value).strip() if value is not None else ""
 
 
+def excel_rows(tab):
+    def value(cell):
+        raw = cell.value
+        if isinstance(raw, (int, float)) and "%" in (cell.number_format or ""):
+            return f"{Decimal(str(raw)) * 100:f}%"
+        return raw
+
+    for row in tab.iter_rows():
+        yield [value(cell) for cell in row]
+
+
 def collect(iterator):
     rows = []
     for i, row in enumerate(iterator):
@@ -120,32 +131,9 @@ def read_table(data, kind, sheet):
         tab = book.worksheets[sheet]
         if (tab.max_column or 0) > MAX_COLUMNS or (tab.max_row or 0) > MAX_ROWS + 1:
             raise InvalidSheet("Use no máximo 10 mil linhas de dados e 80 colunas.")
-        return collect(tab.values), [s.title for s in book.worksheets]
+        return collect(excel_rows(tab)), [s.title for s in book.worksheets]
     finally:
         book.close()
-
-
-def preview(frame, sheets):
-    patterns = {
-        "period": r"data|mes|periodo|competencia|date|month",
-        "income": r"faturamento|receita|venda|entrada|valor|income|revenue",
-        "expense": r"despesa|custo|gasto|saida|expense|cost",
-        "category": r"categoria|produto|setor|grupo|segmento|category",
-    }
-    columns = list(frame.columns)
-    fields = {
-        field: next(
-            (i for i, name in enumerate(columns) if re.search(pattern, key(name))), -1
-        )
-        for field, pattern in patterns.items()
-    }
-    return {
-        "columns": columns,
-        "fields": fields,
-        "sheets": sheets,
-        "count": len(frame),
-        "sample": frame.head(3).values.tolist(),
-    }
 
 
 def cents(text):

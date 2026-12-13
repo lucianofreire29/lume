@@ -4,7 +4,8 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from .finance import InvalidSheet, analyze, example, preview, read_table
+from .finance import InvalidSheet, analyze, example, read_table
+from .profiles import general, suggest
 
 app = FastAPI(title="Lirio", version="0.1.0")
 SAMPLE = example()
@@ -47,6 +48,10 @@ async def upload(
     income: int = -1,
     expense: int = -1,
     category: int = -1,
+    mode: str = "finance",
+    metric: int = -1,
+    operation: str = "count",
+    profile: str | None = None,
 ):
     data = bytearray()
     async for chunk in request.stream():
@@ -56,11 +61,27 @@ async def upload(
 
     try:
         frame, sheets = await run_in_threadpool(read_table, data, kind, sheet)
+        metadata = await run_in_threadpool(suggest, frame, sheets)
         if period is None:
-            return preview(frame, sheets)
-        return await run_in_threadpool(
+            return metadata
+        if mode == "general":
+            return await run_in_threadpool(
+                general, frame, metadata, period, category, metric, operation, profile
+            )
+        if mode != "finance":
+            raise InvalidSheet("Tipo de análise desconhecido.")
+        if period not in metadata["options"]["period"] or (
+            category != -1 and category not in metadata["options"]["category"]
+        ):
+            raise InvalidSheet("Selecione uma data válida e uma categoria de texto.")
+        result = await run_in_threadpool(
             analyze, frame, period, income, expense, category
         )
+        if income not in metadata["options"]["income"] or (
+            expense != -1 and expense not in metadata["options"]["expense"]
+        ):
+            raise InvalidSheet("Selecione colunas compatíveis com valores financeiros.")
+        return result
     except InvalidSheet as exc:
         raise HTTPException(422, str(exc)) from exc
     except Exception as exc:

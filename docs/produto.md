@@ -25,8 +25,8 @@ O espaço pessoal tem apenas seu proprietário. Para trabalhar em equipe, a empr
 
 1. A pessoa explora um exemplo fictício sem cadastro. Para analisar seu próprio CSV ou XLSX, entra pelo Firebase, escolhe um espaço em que pode editar, cria um projeto e confirma o envio para armazenamento privado. O Lirio informa o espaço disponível.
 2. Para XLSX com várias abas, a pessoa escolhe uma delas. Uma prévia mostra os cabeçalhos, algumas linhas e os tipos detectados.
-3. O app sugere as colunas de período, receita e despesa. A pessoa confirma ou corrige o mapeamento. Uma coluna de categoria é opcional.
-4. O painel mostra receita, despesa e resultado, um gráfico por período e uma tabela para conferência. Um filtro de período ou categoria atualiza todas as visualizações.
+3. O Lirio identifica o tipo de análise e mostra as colunas sugeridas. Em **Ajustar colunas**, a pessoa pode escolher outra área, conferir o cálculo e trocar as colunas por outras compatíveis. Também pode restaurar a sugestão.
+4. O painel mostra os indicadores, gráficos, filtros e uma tabela para conferência. Um estoque pode ser acompanhado por produto, mesmo sem datas. Um painel financeiro com receitas e despesas mostra também o resultado.
 5. A pessoa pode usar o painel gerado ou editar gráficos e indicadores. Pode arrastar, redimensionar, adicionar, remover e configurar os componentes, desfazer ou refazer alterações e salvar o painel com um nome.
 6. Na próxima visita, o painel carrega a planilha salva. Ao substituí-la por uma versão nova, a pessoa confirma o mapeamento de colunas que mudaram antes de aplicar a atualização.
 
@@ -35,6 +35,9 @@ O espaço pessoal tem apenas seu proprietário. Para trabalhar em equipe, a empr
 | Cenário | Resultado que deve ser observado |
 | --- | --- |
 | Importar os três meses do [exemplo](../README.md) em CSV e XLSX | Ambos produzem R$ 45.000 de resultado no trimestre e R$ 22.000 em março. Limpar o filtro restaura o total. |
+| Importar o exemplo de estoque sem datas | Somar 372 unidades e permitir trocar categoria por produto no painel. |
+| Importar o exemplo de logística | Permitir alternar entre envio e entrega. Excluir frete e transportadora da lista de datas. |
+| Importar chamados | Contar registros por status. Excluir protocolos das métricas numéricas. |
 | Somar `R$ 1.234,56` e `0,44` em formato brasileiro | O total exibido é R$ 1.235,00. |
 | Encontrar valor vazio, data ambígua ou número ilegível | Mostrar a linha e a coluna afetadas. Pedir correção ou exclusão explícita da linha antes de apresentar um total definitivo. |
 | Receber só uma coluna de vendas | Mostrar as vendas e indicar que faltam despesas para calcular o resultado. |

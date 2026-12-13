@@ -30,9 +30,11 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
-import { api, summary, money, monthLabel, rangeText, unique } from './data'
+import { api, summary, summarizeTable, money, monthLabel, rangeText, unique } from './data'
 import { Metrics, Trend, Categories, Insight } from './Charts'
 import Import from './Import'
+import { sampleFromUrl } from './examples'
+import { General, GeneralTable } from './General'
 
 const titles = {
   start: 'Início',
@@ -45,6 +47,7 @@ const titles = {
   filter: 'Filtros',
   data: 'Dados do painel',
   upload: 'Importar planilha',
+  remap: 'Configuração do painel',
   chart: 'Evolução financeira',
   profile: 'Espaço pessoal',
 }
@@ -80,32 +83,37 @@ function Filter({ data, range, choices, save, categoryFilter }) {
   const [from, setFrom] = useState(range[0]),
     [to, setTo] = useState(range[1])
   const [selected, setSelected] = useState(choices)
-  const options = months.map((m) => (
-    <option key={m} value={m}>
-      {monthLabel(m)}
-    </option>
-  ))
+  const hasDate = data.mode !== 'general' || data.date
+  const options = !hasDate
+    ? []
+    : months.map((m) => (
+        <option key={m} value={m}>
+          {monthLabel(m)}
+        </option>
+      ))
   return (
     <>
-      <div className="fields">
-        <label>
-          De
-          <select value={from} onChange={(e) => setFrom(e.target.value)}>
-            {options}
-          </select>
-        </label>
-        <label>
-          Até
-          <select value={to} onChange={(e) => setTo(e.target.value)}>
-            {options}
-          </select>
-        </label>
-      </div>
+      {hasDate && (
+        <div className="fields">
+          <label>
+            De
+            <select value={from} onChange={(e) => setFrom(e.target.value)}>
+              {options}
+            </select>
+          </label>
+          <label>
+            Até
+            <select value={to} onChange={(e) => setTo(e.target.value)}>
+              {options}
+            </select>
+          </label>
+        </div>
+      )}
       {from > to && <p className="error">O início deve vir antes do fim do período.</p>}
       {categoryFilter && (
         <>
-          <h3>Categorias</h3>
-          <small>Sem seleção, todas as categorias são exibidas.</small>
+          <h3>{data.group || 'Categorias'}</h3>
+          <small>Deixe em branco para exibir todos os grupos.</small>
           <div className="checks">
             {unique(data.rows, 'category')
               .sort()
@@ -217,9 +225,7 @@ function App() {
     [project, setProject] = useState(demoName)
   const [boards, setBoards] = useState([]),
     [board, setBoard] = useState(null)
-  const [page, setPage] = useState(() =>
-    new URLSearchParams(location.search).get('exemplo') === 'cafeteria' ? 'upload' : '',
-  ),
+  const [page, setPage] = useState(() => (sampleFromUrl(location.search) ? 'upload' : '')),
     [drawer, setDrawer] = useState(false)
   const [dates, setDates] = useState([]),
     [choices, setChoices] = useState([])
@@ -274,6 +280,11 @@ function App() {
     setBoards([fresh, ...boards])
     select(fresh)
   }
+  function remapBoard(data) {
+    const next = { ...data, project }
+    setBoards(boards.map((b) => (b === board ? next : b)))
+    select(next)
+  }
   function projectList() {
     return projects.map((name) => (
       <button
@@ -297,7 +308,10 @@ function App() {
   }
   const projectBoards = boards.filter((b) => b.project === project)
   const range = dates.length ? dates : board ? [board.rows[0].period, board.rows.at(-1).period] : []
-  const report = board ? summary(board, ...range, choices) : null
+  const general = board?.mode === 'general'
+  const hasDate = !general || board.date
+  const hasGroup = general ? Boolean(board.group) : board?.hasCategory
+  const report = board ? (general ? summarizeTable : summary)(board, ...range, choices) : null
   const used = boards.reduce((n, b) => n + (b.file?.size || 0), 0)
   const launch = (
     <button className="primary" title="Importar planilha" onClick={() => open('upload')}>
@@ -417,22 +431,32 @@ function App() {
                   {!board.file && <em>Exemplo</em>}
                 </button>
               )}
+              {board?.preview && (
+                <button className="adjust adjustBoard" onClick={() => open('remap')}>
+                  <SlidersHorizontal />
+                  Ajustar colunas
+                </button>
+              )}
             </div>
             <div className="actions">
               {board && (
                 <>
-                  <button className="outline" onClick={() => open('period')}>
-                    <CalendarDays />
-                    {rangeText(...range)}
-                    <ChevronDown size={15} />
-                  </button>
-                  <button
-                    className={'outline ' + (choices.length ? 'selected' : '')}
-                    onClick={() => open('filter')}
-                  >
-                    <SlidersHorizontal />
-                    Filtros{choices.length ? ' (' + choices.length + ')' : ''}
-                  </button>
+                  {hasDate && (
+                    <button className="outline" onClick={() => open('period')}>
+                      <CalendarDays />
+                      {rangeText(...range)}
+                      <ChevronDown size={15} />
+                    </button>
+                  )}
+                  {hasGroup && (
+                    <button
+                      className={'outline ' + (choices.length ? 'selected' : '')}
+                      onClick={() => open('filter')}
+                    >
+                      <SlidersHorizontal />
+                      Filtros{choices.length ? ' (' + choices.length + ')' : ''}
+                    </button>
+                  )}
                 </>
               )}
               {launch}
@@ -452,11 +476,21 @@ function App() {
             </div>
           ) : !report.series.length ? (
             <div className="card empty">
-              <h2>Nenhum dado neste período</h2>
+              <h2>Nenhum dado para esta seleção</h2>
               <button className="subtle" onClick={() => filters()}>
                 Limpar filtros
               </button>
             </div>
+          ) : general ? (
+            <General
+              key={board.name}
+              board={board}
+              report={report}
+              open={open}
+              filter={(name) =>
+                filters(dates, choices.length === 1 && choices[0] === name ? [] : [name])
+              }
+            />
           ) : (
             <>
               <Metrics report={report} />
@@ -477,6 +511,7 @@ function App() {
       </div>
       {page && (
         <Modal key={page} page={page} close={() => open('')}>
+          {page === 'remap' && <Import existing={board} project={project} onImport={remapBoard} />}
           {page === 'upload' && <Import onImport={importBoard} project={project} />}
           {['period', 'filter'].includes(page) && (
             <Filter
@@ -487,7 +522,12 @@ function App() {
               categoryFilter={page === 'filter'}
             />
           )}
-          {page === 'data' && <DataTable report={report} />}
+          {page === 'data' &&
+            (general ? (
+              <GeneralTable board={board} report={report} />
+            ) : (
+              <DataTable report={report} />
+            ))}
           {page === 'chart' && <Trend report={report} view={view} setView={setView} />}
           {page === 'settings' && (
             <>
@@ -542,15 +582,18 @@ function App() {
           )}
           {page === 'help' && (
             <>
-              <h3>Como analisar suas vendas</h3>
+              <h3>Como analisar uma planilha</h3>
               <p>
-                1. Baixe o modelo e preencha o mês e o faturamento. Despesas e categoria são
-                opcionais.
+                1. Escolha um CSV ou Excel com cabeçalhos na primeira linha e sem totais. Você
+                também pode usar um dos exemplos.
               </p>
-              <p>2. Importe a planilha, confira as colunas e clique em Gerar dashboard.</p>
               <p>
-                3. Selecione uma categoria no gráfico ou ajuste o período. Use Ver dados para
-                conferir os valores agrupados.
+                2. Confira a sugestão. Em Ajustar colunas, escolha o indicador, o agrupamento ou o
+                período. Sem valores numéricos, o Lirio conta os registros.
+              </p>
+              <p>
+                3. Clique em Gerar dashboard. Use os filtros disponíveis e Ver dados para conferir o
+                resultado. Você pode rever as colunas no próprio painel.
               </p>
               <p>
                 Esta demonstração mantém os arquivos apenas na sessão. Use dados fictícios e guarde

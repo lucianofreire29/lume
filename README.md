@@ -2,11 +2,28 @@
 
 **Da planilha ao painel interativo, em português.** Lirio é o nome provisório de um app web para quem controla um negócio no Excel e quer analisar os resultados sem montar gráficos manualmente.
 
-> **Protótipo 0.1** — painel financeiro com React, FastAPI e pandas. Use dados fictícios. O perfil Luciano é demonstrativo. Os serviços de autenticação, banco, armazenamento permanente, IA e cobrança ainda não estão conectados.
+> **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. O perfil Luciano é demonstrativo. Os serviços de autenticação, banco, armazenamento permanente, IA e cobrança ainda não estão conectados.
 
 ## Experimentar
 
-No projeto Loja Centro, filtre junho e confira R$ 42.000 em vendas. Clique em **Ver dados** para conferir os valores por categoria. Em **Importar planilha**, baixe o modelo de Excel ou selecione um arquivo CSV ou XLSX com até 5 MB, 10 mil linhas e 80 colunas. Selecione mês ou data e faturamento. Despesas e categoria são opcionais. Use valores positivos em reais, sem linhas de totais.
+Em **Importar planilha**, escolha **Estoque** e clique em **Usar exemplo**. A prévia sugere somar a quantidade por categoria. Clique em **Gerar dashboard** para conferir as 372 unidades. Em **Ajustar colunas**, mude o agrupamento para **Produto** e aplique a alteração. Selecione **Lápis** para conferir 160 unidades.
+
+As sugestões usam os cabeçalhos e os valores da tabela. O campo de período oferece apenas datas e meses reconhecidos e completos. Os ajustes permitem trocar a área, o cálculo, o indicador, o agrupamento e o período, conforme as colunas disponíveis. Ao aplicar alterações no painel, os filtros são limpos. **Restaurar sugestão** recupera a análise inicial.
+
+| Exemplo | Análise sugerida |
+| --- | --- |
+| Cafeteria 2025 | Faturamento, despesas, lucro e margem por período |
+| Estoque | Soma das quantidades por categoria |
+| Recursos humanos | Contagem de registros por departamento |
+| Produção | Peças produzidas por máquina e mês |
+| Logística | Prazo médio por transportadora e mês de envio |
+| Vendas | Valor total por produto e mês de venda |
+| Chamados | Registros por status e mês de abertura |
+| Indicadores | Eficiência média por equipe e mês |
+
+Para outras tabelas, a **Análise geral** oferece contagem de linhas, soma ou média. Datas e agrupamentos são opcionais. Cada linha conta como um registro, inclusive quando um identificador se repete. Valores vazios ficam fora de somas e médias. Confira a prévia para detectar classificações incorretas.
+
+Use CSV ou XLSX com até 5 MB, 10 mil linhas e 80 colunas, títulos distintos na primeira linha e sem totais. No CSV, use ponto para milhares e vírgula para casas decimais. Na análise financeira, use valores positivos em reais.
 
 A API recebe o arquivo para a prévia e novamente para o cálculo. O servidor processa os dados em memória. Recarregar a aba descarta os projetos e arquivos importados. O navegador guarda apenas as preferências de interface. Os gráficos e os destaques usam cálculos determinísticos.
 

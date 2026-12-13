@@ -1,0 +1,120 @@
+.sample label {
+  flex: 1 1 245px;
+}
+.sample {
+  align-items: end;
+}
+.sample a {
+  height: 40px;
+}
+.fileSummary,
+.mappingTop,
+.mappingTop div,
+.mapped {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fileSummary {
+  padding: 4px 0 12px;
+  overflow-wrap: anywhere;
+}
+.fileSummary svg,
+.mappingTop svg,
+.mapped svg {
+  color: var(--action);
+  width: 19px;
+  flex: none;
+}
+.fileSummary .adjust {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.mapping {
+  padding: 17px 18px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin: 10px 0 16px;
+}
+.mappingTop {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.mappingTop div {
+  font-size: 16px;
+}
+.adjust {
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 630;
+  gap: 6px;
+}
+.adjust svg {
+  width: 16px;
+}
+.mappingGrid {
+  margin-top: 12px;
+}
+.mapped {
+  display: flex;
+  gap: 9px;
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+  min-height: 38px;
+  padding: 6px 0;
+}
+.mapped svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.mapped b {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.mapped span {
+  color: var(--muted);
+  flex: none;
+}
+.mapping .fields {
+  align-items: end;
+}
+.mapping .fields .mapped {
+  min-height: 42px;
+  border: none;
+}
+.upload th small,
+.remap th small {
+  font-size: 11px;
+  font-weight: 450;
+}
+.modal.remap {
+  width: min(95vw, 720px);
+}
+@media (max-width: 530px) {
+  .mapping .fields {
+    grid-template-columns: 1fr;
+  }
+  .mapping {
+    padding: 12px;
+  }
+  .mappingTop div {
+    font-size: 14px;
+  }
+  .mapping .fields .mapped {
+    min-height: auto;
+  }
+  .sample label {
+    flex-basis: 100%;
+  }
+  .upload footer,
+  .remap footer {
+    font-size: 12px;
+  }
+  .fileSummary b {
+    font-size: 13px;
+  }
+}
