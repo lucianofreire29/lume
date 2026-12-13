@@ -1,0 +1,23 @@
+# Dependências e arquivos gerados
+node_modules/
+dist/
+coverage/
+.vite/
+*.log
+.DS_Store
+
+# Credenciais e configuração local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/
+
+# Dados de usuários
+uploads/
+*.xlsx
+*.xls
+*.csv
+*.parquet
