@@ -17,11 +17,20 @@ Uma lojista anota vendas e despesas todo mês. Ela quer saber quanto sobrou em m
 
 Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera o de fevereiro em R$ 7.000. A primeira versão deve permitir conferir as linhas que explicam cada total.
 
-## Decisões em discussão
+## Tecnologias escolhidas
 
-- **Produto** — painel próprio no navegador, inspirado no uso do Power BI. A exportação para o formato PBIX fica fora do escopo inicial.
-- **Privacidade** — proposta de ler a planilha no dispositivo e sincronizar só a configuração do painel. Para atualizar ou reabrir uma análise, o usuário seleciona o arquivo novamente.
-- **Tecnologia** — React com TypeScript e Vite, gráficos em Recharts, PostgreSQL gerenciado pelo Supabase e autenticação por código enviado por e-mail.
+| Parte do app | Tecnologia | Função |
+| --- | --- | --- |
+| Interface | React com JavaScript | Exibir a prévia da planilha, os filtros e os gráficos. |
+| Análise | Python com pandas | Ler CSV e Excel, validar dados e calcular indicadores. |
+| Banco relacional | PostgreSQL no Neon | Relacionar cada usuário aos seus painéis e salvar as configurações. |
+| Autenticação | Firebase Authentication | Identificar quem entrou no app. A API verifica se a pessoa tem acesso ao painel solicitado. |
+
+## Propostas para a primeira versão
+
+- **Experiência** — painel próprio no navegador, inspirado no uso do Power BI. A exportação para o formato PBIX fica fora do escopo inicial.
+- **Comunicação** — FastAPI liga o React ao código Python. Vite e Recharts apoiam o desenvolvimento da interface.
+- **Privacidade** — a API recebe a planilha para análise temporária. O banco guarda o vínculo com a conta e as configurações do painel. Para reabrir a análise, a pessoa seleciona o arquivo novamente. A política de retenção ainda está em discussão.
 - **Inteligência artificial** — a ideia inclui perguntas em português sobre os dados. Primeiro vamos validar os cálculos e os filtros. O envio de informações a um modelo externo exige uma decisão separada.
 
 ## Documentação

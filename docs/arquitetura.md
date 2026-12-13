@@ -2,54 +2,64 @@
 
 [Voltar à visão geral](../README.md) · [Fluxo e testes](produto.md)
 
-**Status da proposta** — em discussão. Nenhum serviço externo foi provisionado. O arquivo `package.json` registra apenas a preparação inicial da interface. TypeScript e o cliente do Supabase ainda precisam ser adicionados na etapa de implementação.
+A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. As bibliotecas de apoio, o método de login e a retenção de arquivos são propostas para discussão. Este documento orienta a implementação futura.
 
-## Tecnologias propostas
-
-| Responsabilidade | Escolha | Motivo e limite |
-| --- | --- | --- |
-| Interface | React, TypeScript e Vite | Os indicadores, filtros e a tabela podem compartilhar um modelo de dados tipado. Uma aplicação executada no navegador basta para validar esse fluxo. |
-| Importação | Papa Parse para CSV e read-excel-file para XLSX | Leitura local. Precisamos medir o uso de memória com arquivos reais antes de definir limites. |
-| Visualização | Recharts | Gráficos interativos integrados ao React. A tabela permite conferir os valores sem depender do gráfico. |
-| Persistência | PostgreSQL gerenciado pelo Supabase | Há uma relação clara entre contas e painéis. Chaves estrangeiras mantêm essa relação e políticas por linha limitam o acesso. |
-| Identidade | Supabase Auth | A mesma identidade usada no login permite aplicar as regras de acesso do PostgreSQL. O app não armazena senhas. |
-
-## Por onde passam os dados
+## Como o painel será gerado
 
 ```mermaid
-flowchart LR
-  A[CSV ou XLSX] --> B[Leitura no navegador]
-  B --> C[Prévia e validação]
-  C --> D[Cálculos e filtros locais]
-  D --> E[Painel e tabela]
-  U[Usuário] -->|Código por e-mail| F[Supabase Auth]
-  F -->|Sessão| G[Salvar ou reabrir]
-  G <-->|Configuração do painel| H[(PostgreSQL com RLS)]
+flowchart TD
+  A[React e JavaScript] -->|Login| F[Firebase Authentication]
+  F -->|Token de identidade| A
+  A -->|HTTPS com token e arquivo| B[API Python com FastAPI]
+  B -->|Verificar token| V[Firebase Admin SDK]
+  B -->|Ler e calcular| C[pandas]
+  C -->|Indicadores e avisos| B
+  B <-->|Usuários e configurações| N[(PostgreSQL no Neon)]
+  B -->|Resultados em JSON| A
 ```
 
-A planilha, as linhas, os resultados e os filtros com valores de clientes ficam em memória. Salvar envia o título, o mapeamento de colunas e as opções de visualização. Até os títulos e cabeçalhos podem conter informações pessoais. Mostrar uma prévia do que será sincronizado e evitar registrar esse conteúdo em logs ou ferramentas de análise.
+1. **Interface.** O React apresenta o exemplo, pede login para dados próprios e permite selecionar a planilha. Vite inicia o ambiente de desenvolvimento e Recharts desenha os gráficos.
+2. **Autenticação.** O Firebase fornece um token de identidade. A API Python valida o token antes de processar a planilha ou consultar um painel.
+3. **Prévia.** A API recebe o CSV ou XLSX via HTTPS. O pandas lê os cabeçalhos e uma amostra. Para Excel, propomos o mecanismo openpyxl. O usuário confirma a aba, as colunas e a convenção de números e datas.
+4. **Análise.** O pandas valida os registros, calcula indicadores e devolve os resultados e eventuais avisos. O navegador mostra os gráficos e as linhas usadas nos cálculos.
+5. **Persistência.** Ao salvar, a API grava o título e as opções do painel no PostgreSQL. Para reabrir, recupera a configuração e pede a planilha atualizada.
 
-### Cálculos
+## Tratamento da planilha
 
-- Detectar o separador de CSV, respeitar aspas e pedir confirmação quando a convenção decimal for ambígua. Interpretar datas brasileiras com dia antes do mês.
-- Usar centavos inteiros para reais, verificar o intervalo seguro e somar apenas linhas válidas e confirmadas. Arredondar apenas na etapa de exibição de percentuais.
-- Começar com despesas registradas como valores positivos. Confirmar o tratamento de lançamentos negativos antes de calcular o resultado. Aplicar os mesmos filtros aos cartões, gráficos e tabela.
-- Calcular o resultado como soma das receitas menos soma das despesas. Não deduzir que um campo ausente vale zero. Não misturar linhas de totais com os respectivos lançamentos.
-- Limitar o tamanho e a quantidade de linhas após testes em dispositivos representativos. Mostrar um aviso antes de exceder o limite. Processar em um Web Worker se os testes indicarem travamento da interface.
+**Proposta de retenção mínima.** O navegador mantém a referência ao arquivo durante a sessão. Para cada prévia ou análise, envia o arquivo com as opções pertinentes. A API processa a requisição e libera os dados e arquivos temporários, inclusive em erro. Isso simplifica a exclusão, mas pode repetir o envio ao mudar filtros. Vamos medir o efeito com planilhas representativas.
 
-## Modelo de dados inicial
+- Restringir tipo, tamanho, linhas, colunas, tamanho descompactado de XLSX e tempo de processamento. Definir os limites após testes. Não executar macros ou fórmulas do arquivo.
+- Interpretar datas e moedas em português brasileiro. Pedir confirmação para datas ambíguas, separadores decimais incertos ou despesas registradas com sinal negativo.
+- Preservar a precisão monetária com leitura decimal e conversão para centavos inteiros. Somar apenas linhas válidas e aplicar os mesmos filtros aos cartões, gráficos e tabela. Não contar totais da planilha como novos lançamentos.
+- Calcular o resultado como soma das receitas menos soma das despesas. Se um campo essencial estiver ausente, indicar o que falta. Evitar substituí-lo por zero.
+- Evitar conteúdo das planilhas, códigos de acesso e tokens em logs, telemetria e mensagens de erro. Mostrar quais campos de configuração serão salvos, pois títulos e cabeçalhos também podem conter informações pessoais.
 
-Uma conta em `auth.users`, administrada pelo Supabase Auth, pode ter vários registros em `public.dashboards`. Cada painel pertence a uma conta. A primeira versão não precisa de uma tabela própria para senhas nem de uma tabela por planilha.
+## Login e autorização
 
-| Campo de dashboards | Tipo PostgreSQL | Regra |
-| --- | --- | --- |
-| `id` | `uuid` | Chave primária gerada pelo banco |
-| `owner_id` | `uuid` | Obrigatório, referência a `auth.users.id` com exclusão em cascata e índice para listar os painéis da conta |
-| `title` | `text` | Obrigatório e não vazio |
-| `config` | `jsonb` | Objeto versionado com mapeamento e tipos de gráfico, validado antes de salvar e ao ler |
-| `created_at`, `updated_at` | `timestamptz` | Controlados pelo banco na criação e atualização |
+Propomos começar com e-mail e senha gerenciados pelo Firebase, incluindo recuperação de acesso. Outra opção é entrar com Google. A escolha do método ainda está aberta.
 
-Exemplo do conteúdo permitido em `config`
+- O React usa o SDK web do Firebase e envia o token de identidade no cabeçalho `Authorization: Bearer <token>`.
+- O servidor valida o token com `firebase_admin.auth.verify_id_token` no projeto correto. Se ele for inválido ou estiver vencido, responde com HTTP 401.
+- A API identifica a conta pelo `uid` verificado. A criação atribui o dono no servidor. Listar, abrir, editar e excluir sempre restringem a consulta ao dono autenticado. O cliente não escolhe o proprietário.
+- Para um painel inexistente ou pertencente a outra conta, responder com HTTP 404. Testar duas contas e confirmar que a segunda não consegue ler nem modificar a primeira, mesmo conhecendo o identificador do painel.
+- Ao sair, limpar a sessão do cliente e os resultados em memória. As credenciais administrativas do Firebase e a conexão do Neon ficam apenas no servidor, fora do Git e das variáveis públicas do Vite.
+
+## Modelo relacional no Neon
+
+Uma conta pode ter vários painéis. A chave interna permite trocar o e-mail sem alterar vínculos. O identificador externo do Firebase é texto. A senha fica sob gestão do Firebase.
+
+| Tabela | Coluna | Tipo PostgreSQL | Função |
+| --- | --- | --- | --- |
+| users | id | uuid | Chave primária gerada pelo banco |
+| users | firebase_uid | text | Obrigatório e único, vincula a conta à identidade verificada |
+| users | created_at | timestamptz | Data do primeiro acesso |
+| dashboards | id | uuid | Chave primária gerada pelo banco |
+| dashboards | owner_id | uuid | Chave estrangeira obrigatória para users.id, com índice |
+| dashboards | title | text | Nome obrigatório e não vazio |
+| dashboards | config | jsonb | Mapeamento e opções dos gráficos, com versão e validação |
+| dashboards | created_at, updated_at | timestamptz | Criação e última alteração |
+
+Exemplo de configuração salva para a planilha do [cenário inicial](../README.md)
 
 ```json
 {
@@ -60,30 +70,22 @@ Exemplo do conteúdo permitido em `config`
 }
 ```
 
-A combinação de colunas relacionais e JSONB permite variar o formato dos gráficos sem perder o vínculo entre o painel e seu dono. Uma base de documentos também permitiria configurações flexíveis. Aqui, a integridade referencial e as políticas de acesso do PostgreSQL pesam mais na escolha.
+O banco relacional protege o vínculo entre usuário e painel. O campo JSONB acomoda tipos de gráficos diferentes. A API valida uma lista fechada de opções e rejeita linhas brutas ou resultados no campo de configuração.
 
-## Login e autorização
+Propomos usar SQLAlchemy com psycopg e migrações versionadas pelo Alembic. Usar conexão com TLS e pool do Neon para a API, conexão direta para migrações e um papel com permissões mínimas para a aplicação. O navegador só conversa com a API e o Firebase.
 
-1. Para salvar o primeiro painel, o usuário informa o e-mail e recebe um código temporário. O Supabase Auth valida o código e emite a sessão. O código evita abrir uma nova aba e perder a planilha carregada em memória.
-2. Configurar a variável `{{ .Token }}` nos modelos de confirmação de cadastro e de login sem senha. Antes do piloto com usuários externos, configurar o envio por SMTP e testar entrega, expiração, reenvio e limite de tentativas.
-3. Habilitar Row Level Security (RLS) em `public.dashboards`. Permitir acesso apenas ao papel autenticado. Aplicar `auth.uid() = owner_id` em `USING` para leitura, alteração e exclusão e em `WITH CHECK` para criação e alteração. Isso impede que uma conta transfira a outra a propriedade de um painel.
-4. Usar apenas a chave publicável no navegador. Manter chaves administrativas e de IA fora do cliente e do Git. Ao sair, limpar os dados em memória e a sessão.
-5. Conferir pela API que uma conta anônima e uma segunda conta não conseguem ler ou alterar um painel privado, criar registros em nome de terceiros nem mudar seu dono.
+## Decisões futuras
 
-O login com Google pode ser adicionado se o código por e-mail gerar abandono. Um provedor separado de identidade exigiria integrar suas sessões às políticas do banco.
-
-## Quando revisar a arquitetura
-
-| Necessidade observada | Mudança a avaliar |
+| Necessidade | Próxima decisão |
 | --- | --- |
-| Reabrir dados em outro aparelho sem o arquivo | Supabase Storage com arquivos privados, regras por proprietário, limites, prazo de retenção e exclusão. Explicar o envio e obter a escolha do usuário antes de armazenar. |
-| Planilhas que ultrapassem a memória disponível | Avaliar processamento no servidor com Python e FastAPI, após medir o tamanho e o tempo de leitura. |
-| Perguntas livres sobre os dados | Criar uma função no servidor para proteger a chave de IA. Limitar o contexto enviado, exigir autorização explícita e executar apenas operações de análise permitidas e conferíveis. |
-| Trabalho em equipe | Introduzir espaços, membros e papéis. Rever as políticas antes de permitir compartilhamento. |
+| Abrir o painel em outro aparelho sem reenviar dados | Comparar guardar agregados no PostgreSQL e armazenar o arquivo em serviço privado. Definir autorização, retenção e exclusão antes de guardar dados. |
+| Processar planilhas grandes | Medir tempo e memória antes de adotar filas e processos em segundo plano. |
+| Perguntas em português | Fazer a IA escolher uma operação permitida. O pandas calcula a resposta. Exibir filtros e período, evitar transmitir a planilha a terceiros e manter a chave de IA no servidor. |
+| Trabalho em equipe | Introduzir espaços, membros e permissões antes de compartilhar painéis. |
 
-## Referências técnicas
+## Referências
 
-- [Supabase Auth e códigos por e-mail](https://supabase.com/docs/guides/auth/auth-email-passwordless)
-- [Configuração de SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
-- [Controle de acesso por linha no PostgreSQL](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Controle de acesso a arquivos no Supabase Storage](https://supabase.com/docs/guides/storage/security/access-control)
+- [Firebase Admin para verificar tokens](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
+- [Conexão ao PostgreSQL no Neon](https://neon.com/docs/connect/connect-from-any-app)
+- [Leitura e escrita de dados com pandas](https://pandas.pydata.org/docs/user_guide/io.html)
+- [Recebimento de arquivos com FastAPI](https://fastapi.tiangolo.com/tutorial/request-files/)

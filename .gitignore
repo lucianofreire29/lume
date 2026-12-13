@@ -12,8 +12,18 @@ coverage/
 !.env.example
 *.pem
 *.key
-supabase/.temp/
-supabase/.branches/
+*firebase-adminsdk*.json
+service-account*.json
+serviceAccount*.json
+credentials*.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
 
 # Dados de usuários
 uploads/
