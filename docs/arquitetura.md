@@ -2,7 +2,7 @@
 
 [Voltar à visão geral](../README.md) · [Fluxo e testes](produto.md)
 
-A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. O protótipo usa o Firebase para acesso. A integração do Neon e a escolha do armazenamento privado de objetos e do prazo de retenção ficam para a próxima fase.
+A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. O protótipo usa o Firebase para acesso e o Neon para salvar painéis pessoais. A escolha do armazenamento privado de objetos e do prazo de retenção fica para a próxima fase.
 
 ## Importação disponível no protótipo
 
@@ -16,11 +16,11 @@ O React solicita os dados da aba selecionada à rota de importação com `mode=e
 
 A configuração do painel guarda os componentes em ordem, dimensões na grade, títulos, cores, operações, referências às colunas e filtros individuais. O navegador calcula os resultados sobre os registros filtrados. Contagens distintas ignoram valores vazios. Os cálculos monetários usam centavos e a margem divide a soma do lucro pela soma da receita. Os filtros de visualização não alteram o painel salvo. O arquivo, os dados e o histórico de edição não vão para o armazenamento local do navegador.
 
-## Contas e salvamento temporário
+## Contas e salvamento
 
 A importação e o editor são públicos. O Firebase autentica a pessoa ao salvar ou ao clicar em **Entrar**. A API oferece a configuração pública em `GET /api/auth/config`. O navegador usa persistência de sessão por aba e obtém um token atualizado do SDK para cada requisição privada.
 
-Em [accounts.py](../backend/app/accounts.py), `GET` e `POST /api/dashboards` listam e criam painéis. `PUT` e `DELETE /api/dashboards/{id}` atualizam e removem o painel da conta. A chave combina o UID do token validado e o UUID do painel. Outros usuários recebem 404. Os dados da planilha, o arquivo original em base64 e a configuração ficam em memória em um único processo até a remoção ou reinicialização. Limites temporários de 20 MB por requisição de salvamento, 40 MB por conta e 200 MB no conjunto protegem a memória do protótipo. Esses valores incluem os dados processados e a codificação do arquivo e não definem as cotas de assinatura.
+Em [accounts.py](../backend/app/accounts.py), `GET` e `POST /api/dashboards` listam e criam painéis. `PUT` e `DELETE /api/dashboards/{id}` atualizam e removem o painel da conta. A chave combina o UID do token validado e o UUID do painel. Outros usuários recebem 404. A API grava o painel e o arquivo original em uma transação. No primeiro salvamento, cria o usuário, o espaço pessoal e o projeto dentro da mesma transação. O PostgreSQL guarda o layout e os dados processados em JSONB e o arquivo original em formato binário. O limite de testes é de 20 MB por requisição e 40 MB por conta, com até 5 MB para o arquivo original. São limites do protótipo e incluem o tamanho dos dados processados. Sem conexão configurada, o ambiente local usa a memória do processo.
 
 ## Como o painel será gerado
 
@@ -72,7 +72,7 @@ O Firebase oferece e-mail e senha com recuperação de acesso, além do login Go
 
 O [modelo de dados](modelo-de-dados.md) descreve contas, espaços, membros, projetos, arquivos, dashboards, assinaturas e consumo. As [preferências de aparência](aparencia.md) pertencem ao usuário. A configuração do relatório pertence ao painel.
 
-Propomos usar SQLAlchemy com psycopg e migrações versionadas pelo Alembic. Usar conexão com TLS e pool do Neon para a API, conexão direta para migrações e um papel com permissões mínimas para a aplicação. O navegador só conversa com a API e o Firebase.
+O backend usa psycopg para o protocolo PostgreSQL e httpx para a API SQL do Neon por HTTPS quando a porta 5432 não está disponível. Os dois transportes executam as mesmas funções no banco. As migrações são arquivos SQL versionados. A prévia usa um papel exclusivo com permissões para espaços pessoais, projetos, arquivos e painéis. O navegador só conversa com a API e o Firebase.
 
 ## Decisões futuras
 

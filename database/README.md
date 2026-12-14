@@ -1,16 +1,16 @@
 # Banco de desenvolvimento
 
-A primeira migração cria as dez tabelas do [modelo do Lirio](../docs/modelo-de-dados.md). O protótipo atual funciona sem banco e sem credenciais do Neon. O GitHub Actions usa um PostgreSQL 17 temporário a cada execução.
-
-Para testar em um **banco de desenvolvimento vazio**, defina `TEST_DATABASE_URL` no ambiente e use o cliente PostgreSQL.
+Execute as migrações em ordem em um PostgreSQL 17 de desenvolvimento. A primeira cria as tabelas do [modelo do Lirio](../docs/modelo-de-dados.md). As seguintes adicionam o armazenamento do protótipo e as operações de salvamento, listagem e remoção por conta. A API valida o UID do Firebase antes de chamar o banco.
 
 ```bash
-psql -X "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
-psql -X "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/test.sql
+for migration in database/migrations/*.sql; do
+  psql -X "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f "$migration" || break
+done
+psql -X "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -f database/test.sql
 ```
 
-A primeira etapa cria a estrutura uma vez. A segunda roda em transação e descarta seus dados ao terminar. Verifica o vínculo de proprietário, a restrição do espaço pessoal e o isolamento de arquivos entre projetos.
+Aplique cada migração uma vez. O teste SQL verifica o vínculo do proprietário e o isolamento de arquivos entre projetos. Seus dados são descartados ao fim da transação.
 
-A migração inclui `owner_id` e `kind` na associação de membros para garantir a consistência com o espaço por chave estrangeira. Crie o espaço e o membro proprietário na mesma transação. As duas referências são validadas ao confirmar a transação.
+Para a API, configure `DATABASE_URL` em `backend/.env` com a conexão do pool do Neon e um papel próprio. Conceda ao papel `USAGE` no esquema público, `SELECT, INSERT, UPDATE` em `users`, `workspaces` e `projects`, `SELECT, INSERT` em `workspace_members` e `SELECT, INSERT, UPDATE, DELETE` em `files` e `dashboards`. Conceda também `EXECUTE` em `lirio_list_dashboards(text)`, `lirio_save_dashboard(text, uuid, jsonb, integer)` e `lirio_delete_dashboard(text, uuid)`.
 
-Antes de usar dados reais, integrar o Firebase, autorizar o acesso por espaço na API, configurar o papel de acesso ao banco e validar os limites do plano ao incluir membros ou reservar armazenamento. O SQL inicial não implementa a cobrança nem o controle completo de acesso.
+Em ambientes que só alcançam o Neon por HTTPS, configure `DATABASE_TRANSPORT=neon_https`. A API envia parâmetros pela API SQL oficial do Neon na porta 443. Mantenha as credenciais no servidor. O GitHub Actions valida as migrações e roda os testes do navegador em um PostgreSQL temporário e com contas fictícias do emulador do Firebase.

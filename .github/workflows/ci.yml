@@ -8,6 +8,19 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: temporary-ci-password
+          POSTGRES_DB: lirio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lirio_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: frontend
@@ -31,7 +44,11 @@ jobs:
         env:
           FIREBASE_PROJECT_ID: demo-lirio
           FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+          DATABASE_URL: postgresql://postgres:temporary-ci-password@127.0.0.1:5432/lirio_test
         run: |
+          for migration in database/migrations/*.sql; do
+            psql -X "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
           python -m pip install -r backend/requirements.txt 'playwright>=1.55,<2'
           npm install --prefix "$RUNNER_TEMP/firebase" firebase-tools@15.8.0 --no-fund --no-audit
           "$RUNNER_TEMP/firebase/node_modules/.bin/firebase" emulators:start --only auth --project demo-lirio > "$RUNNER_TEMP/emulator.log" 2>&1 &

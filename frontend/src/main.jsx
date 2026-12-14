@@ -239,6 +239,7 @@ function App() {
   const [projects, setProjects] = useState([demoName]),
     [project, setProject] = useState(demoName)
   const [auth, setAuth] = useState()
+  const [persistent, setPersistent] = useState(false)
   const [user, setUser] = useState(null)
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState(null)
@@ -280,7 +281,8 @@ function App() {
   useEffect(() => {
     if (!ready) return
     setupAuth()
-      .then(async (client) => {
+      .then(async ({ client, persistent }) => {
+        setPersistent(Boolean(persistent))
         if (client?.currentUser) await restore(client.currentUser)
         setAuth(client)
       })
@@ -428,7 +430,14 @@ function App() {
             </button>
           </>
         ) : (
-          <Access auth={auth} pending={pending} busy={busy} setBusy={setBusy} onLogin={login} />
+          <Access
+            persistent={persistent}
+            auth={auth}
+            pending={pending}
+            busy={busy}
+            setBusy={setBusy}
+            onLogin={login}
+          />
         )}
       </Modal>
     )
@@ -495,7 +504,12 @@ function App() {
   if (editor)
     return (
       <div className={'shell ' + (blue ? 'blue ' : '') + (dark ? 'dark' : '')}>
-        <Editor {...editor} close={() => setEditor(null)} save={saveEditor} />
+        <Editor
+          {...editor}
+          persistent={persistent}
+          close={() => setEditor(null)}
+          save={saveEditor}
+        />
         {dialog}
       </div>
     )
@@ -766,8 +780,10 @@ function App() {
               <h3>{user.email}</h3>
               <VerifyEmail user={user} />
               <p>
-                Seus painéis salvos ficam disponíveis até o servidor de testes reiniciar. Ao sair,
-                você perde as prévias que ainda não salvou.
+                {persistent
+                  ? 'Seus painéis salvos ficam disponíveis ao entrar novamente.'
+                  : 'Os painéis salvos ficam disponíveis até o servidor reiniciar.'}
+                {' Ao sair, você perde as prévias que ainda não salvou.'}
               </p>
               <footer>
                 <button className="plain" onClick={() => open('settings')}>
@@ -800,8 +816,8 @@ function App() {
                 atualizar os painéis manuais. Os filtros de visualização são temporários.
               </p>
               <p>
-                Entre ao salvar. O servidor de testes guarda o painel e a planilha até reiniciar.
-                Use dados fictícios e guarde os originais.
+                Entre ao salvar para guardar o painel e a planilha na sua conta. Use dados fictícios
+                e guarde os originais.
               </p>
               <footer>
                 <a href="/api/example.xlsx" download>
@@ -881,8 +897,10 @@ function App() {
           {page === 'files' && (
             <>
               <p>
-                Prévias ficam nesta aba até recarregar. Painéis salvos e suas planilhas ficam na
-                conta até o servidor reiniciar. Cada cópia pode ser removida separadamente.
+                Prévias ficam nesta aba até recarregar.{' '}
+                {persistent
+                  ? 'Painéis salvos e suas planilhas ficam na sua conta.'
+                  : 'Painéis salvos e suas planilhas ficam na conta até o servidor reiniciar.'}
               </p>
               {boards.map((b, i) => (
                 <div key={i} className="row">

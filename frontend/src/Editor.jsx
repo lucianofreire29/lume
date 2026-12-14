@@ -44,7 +44,7 @@ async function loadSource(board, signal) {
   return { ...data, fields: board.selection || data.fields }
 }
 
-export default function Editor({ board, blank, close, save }) {
+export default function Editor({ board, blank, close, save, persistent }) {
   const [source, setSource] = useState(board.source)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -65,7 +65,16 @@ export default function Editor({ board, blank, close, save }) {
         </button>
       </div>
     )
-  return <Workspace source={source} board={board} blank={blank} close={close} save={save} />
+  return (
+    <Workspace
+      source={source}
+      board={board}
+      blank={blank}
+      close={close}
+      save={save}
+      persistent={persistent}
+    />
+  )
 }
 
 function Tool({ label, icon: Icon, ...props }) {
@@ -251,7 +260,7 @@ function Inspector({ s, w, index, update, move, remove, duplicate, total }) {
     </div>
   )
 }
-function Workspace({ source: s, board, blank, close, save }) {
+function Workspace({ source: s, board, blank, close, save, persistent }) {
   const [state, dispatch] = useReducer(history, null, () => ({
     past: [],
     future: [],
@@ -433,7 +442,9 @@ function Workspace({ source: s, board, blank, close, save }) {
               <div className="sheetInfo">
                 <b>Área de edição</b>
                 <small>
-                  Ao salvar, a planilha e o painel ficam na conta até o servidor reiniciar.
+                  {persistent
+                    ? 'Ao salvar, você poderá reabrir o painel na sua conta.'
+                    : 'Ao salvar, a planilha e o painel ficam na conta até o servidor reiniciar.'}
                 </small>
               </div>
               {!widgets.length ? (

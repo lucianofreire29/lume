@@ -29,7 +29,7 @@ O espaço pessoal tem apenas seu proprietário. Para trabalhar em equipe, a empr
 4. O painel mostra os indicadores, gráficos, filtros e uma tabela para conferência. Um estoque pode ser acompanhado por produto, mesmo sem datas. Um painel financeiro com receitas e despesas mostra também o resultado.
 5. A pessoa pode usar o painel gerado ou editar gráficos e indicadores. Pode arrastar, redimensionar, adicionar, remover e configurar os componentes, desfazer ou refazer alterações e salvar o painel com um nome.
 6. Ao salvar, o visitante entra pelo Firebase. Fechar o login mantém a edição. Ao entrar, o Lirio conclui o salvamento na conta.
-7. Com a futura integração de armazenamento permanente, na próxima visita o painel carregará a planilha salva. Ao substituí-la por uma versão nova, a pessoa confirma o mapeamento de colunas que mudaram antes de aplicar a atualização.
+7. Na próxima visita, o painel carrega a planilha salva. Ao substituí-la por uma versão nova, a pessoa confirma o mapeamento de colunas que mudaram antes de aplicar a atualização.
 
 ## Validação do editor na sessão
 
@@ -37,7 +37,7 @@ O espaço pessoal tem apenas seu proprietário. Para trabalhar em equipe, a empr
 2. No filtro da tabela, escolha Papelaria. O cartão mantém 372. Ao visualizar, filtre o painel inteiro por Acessórios. O cartão passa a 72 e a tabela fica sem dados, pois os filtros se combinam.
 3. Remova o filtro geral e salve. Reabra o painel pelo menu Dashboards, mova e redimensione os componentes, desfaça e refaça a alteração. Descartar a edição deve preservar a versão anterior.
 4. Edite o exemplo financeiro, salve uma cópia e confira os dois painéis. No mês de junho, o faturamento do exemplo deve somar R$ 42.000.
-5. Confira os dois temas e a disposição dos componentes na tela do celular. Recarregue e reabra o painel em **Dashboards**. Ao sair e entrar em uma segunda conta, os painéis da primeira devem ficar inacessíveis. No protótipo, os painéis salvos duram até a reinicialização da API.
+5. Confira os dois temas e a disposição dos componentes na tela do celular. Recarregue e reabra o painel em **Dashboards**. Ao sair e entrar em uma segunda conta, os painéis da primeira devem ficar inacessíveis. Na prévia conectada ao Neon, os painéis salvos também devem voltar após reiniciar a API.
 
 ## Testes para a primeira entrega
 

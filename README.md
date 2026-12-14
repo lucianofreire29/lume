@@ -2,7 +2,7 @@
 
 **Da planilha ao painel interativo, em português.** Lirio é o nome provisório de um app web para quem controla um negócio no Excel e quer analisar os resultados sem montar gráficos manualmente.
 
-> **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. A autenticação usa o Firebase. Banco de dados, armazenamento permanente, IA e cobrança continuam em desenvolvimento.
+> **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. A autenticação usa o Firebase. A prévia salva painéis pessoais e planilhas de teste no PostgreSQL do Neon. IA e cobrança continuam em desenvolvimento.
 
 ## Editor manual
 
@@ -16,7 +16,7 @@ O painel usa uma aba de uma planilha por vez. As datas são agrupadas por mês. 
 
 **Experimente sem cadastro.** Importe uma planilha e edite o painel. Ao salvar, entre com Google ou com e-mail e senha. Fechar a janela de login mantém a edição. Ao concluir o acesso, o Lirio retoma o salvamento. Em **Dashboards**, reabra o painel salvo depois de recarregar a página.
 
-**O servidor de testes perde os painéis e as planilhas ao reiniciar.** As contas reais ficam no Firebase. Guarde os arquivos originais e use dados fictícios.
+Na prévia, os painéis salvos ficam na conta após reiniciar o servidor. Em uma execução local sem banco, o salvamento dura até a API parar. Use dados fictícios e guarde os arquivos originais.
 
 ## Experimentar
 
@@ -70,6 +70,10 @@ A execução acima permite experimentar o editor como visitante. Para salvar, es
 2. Em **Authentication → Configurações → Domínios autorizados**, inclua somente os hosts necessários ao login, sem protocolo ou caminho. Remova prévias antigas ao desativá-las.
 3. Copie `backend/.env.example` para `backend/.env`. Preencha os quatro campos públicos do SDK Web obtidos em **Configurações do projeto → Seus apps**. A API fornece esses campos ao navegador. Mantenha chaves privadas, senhas e contas de serviço fora do arquivo.
 4. Inicie o servidor com `python -m uvicorn app.main:app --app-dir backend --env-file backend/.env --port 3000`. A API consulta os certificados públicos do Google para validar os tokens.
+
+### PostgreSQL para painéis salvos
+
+Aplique as migrações em um banco de desenvolvimento e configure `DATABASE_URL` no arquivo `backend/.env`. A [documentação do banco](database/README.md) descreve os comandos, as permissões e a conexão HTTPS usada pela prévia.
 
 ### Emulador local para testes
 
@@ -145,4 +149,4 @@ Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera 
 
 ## Próximo teste
 
-Validar o acesso e o salvamento por conta. A próxima integração será a persistência dos painéis no Neon e das planilhas em armazenamento privado. A ampliação do reconhecimento automático será retomada depois, com um conjunto mais amplo de planilhas de teste.
+Validar o salvamento permanente por conta e a reabertura de arquivos. O armazenamento de objetos e as permissões de espaços empresariais são etapas futuras. A ampliação do reconhecimento automático será retomada depois, com um conjunto mais amplo de planilhas de teste.

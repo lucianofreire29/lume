@@ -23,7 +23,7 @@ const messages = {
     'Não foi possível carregar o login. Confira sua conexão ou use e-mail e senha.',
   'auth/unauthorized-domain': 'O login com o Google não está configurado para este endereço.',
 }
-export function Access({ auth, pending, onLogin, busy, setBusy }) {
+export function Access({ auth, pending, onLogin, busy, setBusy, persistent }) {
   const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -86,7 +86,9 @@ export function Access({ auth, pending, onLogin, busy, setBusy }) {
         {reset
           ? 'Informe o e-mail da conta para receber o link de recuperação.'
           : pending
-            ? 'O painel e a planilha ficarão na sua conta até o servidor de testes reiniciar. Feche esta janela para voltar à edição.'
+            ? persistent
+              ? 'Entre para guardar o painel e a planilha na sua conta. Feche esta janela para voltar à edição.'
+              : 'O painel e a planilha ficarão na sua conta até o servidor reiniciar. Feche esta janela para voltar à edição.'
             : 'Entre para acessar seus painéis salvos.'}
       </p>
       {!reset && (

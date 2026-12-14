@@ -1,4 +1,4 @@
-"""Autenticação Firebase e painéis privados temporários do protótipo."""
+"""Autenticação Firebase e painéis privados do Lirio."""
 
 import base64
 import os
@@ -12,8 +12,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from firebase_admin import auth
 from google.auth.credentials import AnonymousCredentials
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from starlette.concurrency import run_in_threadpool
 
 from .finance import MAX_COLUMNS, MAX_ROWS
+from .postgres_boards import PostgresBoards
 
 router = APIRouter(prefix="/api")
 bearer = HTTPBearer(auto_error=False)
@@ -50,6 +52,7 @@ def config():
     return {
         "firebase": settings(),
         "emulator": bool(os.getenv("FIREBASE_AUTH_EMULATOR_HOST")),
+        "persistent": bool(os.getenv("DATABASE_URL")),
     }
 
 
@@ -148,6 +151,11 @@ MAX_BOARD_BYTES = 20_000_000
 
 @router.get("/dashboards")
 async def list_dashboards(uid: User):
+    if url := os.getenv("DATABASE_URL"):
+        return await run_in_threadpool(
+            PostgresBoards(url, os.getenv("DATABASE_TRANSPORT") == "neon_https").list,
+            uid,
+        )
     items = [
         b'{"id":"' + str(key).encode() + b'","board":' + raw + b"}"
         for (owner, key), raw in snapshots.items()
@@ -172,16 +180,16 @@ async def save_dashboard(request: Request, uid: str, board_id: UUID | None):
     payload = bytearray()
     async for chunk in request.stream():
         if len(payload) + len(chunk) > MAX_BOARD_BYTES:
-            raise HTTPException(
-                413, "O painel ultrapassa o limite temporário de 20 MB."
-            )
+            raise HTTPException(413, "O painel ultrapassa o limite de 20 MB.")
         payload.extend(chunk)
     try:
         board = Dashboard.model_validate_json(payload)
-        if (
-            board.file is not None
-            and len(base64.b64decode(board.file, validate=True)) > 5_000_000
-        ):
+        file = (
+            base64.b64decode(board.file, validate=True)
+            if board.file is not None
+            else None
+        )
+        if file is not None and len(file) > 5_000_000:
             raise ValueError
         metrics = {"count", *map(str, board.source.options["metric"])}
         metrics.update(f"distinct-{i}" for i in board.source.options["category"])
@@ -205,6 +213,16 @@ async def save_dashboard(request: Request, uid: str, board_id: UUID | None):
         raw = board.model_dump_json().encode()
     except ValueError as exc:
         raise HTTPException(422, "Confira a configuração do painel.") from exc
+    if len(raw) > MAX_BOARD_BYTES:
+        raise HTTPException(413, "O painel ultrapassa o limite de 20 MB.")
+    if url := os.getenv("DATABASE_URL"):
+        key = await run_in_threadpool(
+            PostgresBoards(url, os.getenv("DATABASE_TRANSPORT") == "neon_https").save,
+            uid,
+            board_id,
+            raw.decode(),
+        )
+        return {"id": key}
     if board_id is not None and (uid, board_id) not in snapshots:
         raise HTTPException(404, "Painel indisponível.")
     key = (uid, board_id or uuid4())
@@ -221,5 +239,12 @@ async def save_dashboard(request: Request, uid: str, board_id: UUID | None):
 
 @router.delete("/dashboards/{board_id}", status_code=204)
 async def remove_dashboard(board_id: UUID, uid: User):
+    if url := os.getenv("DATABASE_URL"):
+        await run_in_threadpool(
+            PostgresBoards(url, os.getenv("DATABASE_TRANSPORT") == "neon_https").delete,
+            uid,
+            board_id,
+        )
+        return
     if snapshots.pop((uid, board_id), None) is None:
         raise HTTPException(404, "Painel indisponível.")
