@@ -4,11 +4,13 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
+from .accounts import router as accounts
 from .editor import editor_source
 from .finance import InvalidSheet, analyze, example, read_table
 from .profiles import general, suggest
 
 app = FastAPI(title="Lirio", version="0.1.0")
+app.include_router(accounts)
 SAMPLE = example()
 
 

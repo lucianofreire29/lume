@@ -31,3 +31,7 @@ uploads/
 *.xls
 *.csv
 *.parquet
+
+# CLI local do Firebase
+firebase-debug*.log
+.firebase/

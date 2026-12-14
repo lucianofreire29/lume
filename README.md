@@ -2,19 +2,21 @@
 
 **Da planilha ao painel interativo, em português.** Lirio é o nome provisório de um app web para quem controla um negócio no Excel e quer analisar os resultados sem montar gráficos manualmente.
 
-> **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. O perfil Luciano é demonstrativo. Os serviços de autenticação, banco, armazenamento permanente, IA e cobrança ainda não estão conectados.
+> **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. A autenticação usa o Firebase. Banco de dados, armazenamento permanente, IA e cobrança continuam em desenvolvimento.
 
 ## Editor manual
 
 - Para começar em branco, clique em **Criar do zero** na prévia da importação. A opção também aparece em **Dashboards** quando há um painel aberto. Nesse caso, ela reutiliza a mesma planilha.
-- Para personalizar um painel automático, clique em **Editar dashboard**. **Salvar cópia** mantém o original e cria um painel manual. Em um painel manual, **Salvar painel** atualiza a versão da sessão.
+- Para personalizar um painel automático, clique em **Editar dashboard**. **Salvar cópia** mantém o original e cria um painel manual. Em um painel manual, **Salvar painel** atualiza a versão da conta.
 - Adicione indicadores, gráficos de barras, linhas ou pizza e tabelas. Selecione um componente para escolher coluna, cálculo, agrupamento, título e cor. **Valores únicos** conta valores distintos preenchidos. **Registros** conta as linhas.
 - Mova os componentes pela alça e arraste o canto inferior direito para ajustar o tamanho. As setas e os seletores de largura e altura também funcionam pelo teclado. Em telas estreitas, os componentes se empilham para facilitar a leitura.
 - **Desfazer** e **Refazer** guardam até 50 alterações durante a edição. **Visualizar** permite experimentar o painel antes de salvar. Um filtro configurado no componente é mantido com ele. Os filtros gerais da visualização são temporários e se combinam com os filtros individuais.
 
 O painel usa uma aba de uma planilha por vez. As datas são agrupadas por mês. Barras e linhas mostram até 30 grupos e a tabela permite conferir os demais. Gráficos de pizza com mais de seis categorias combinam os grupos restantes em **Demais** para soma e contagem. Com outras operações, filtre a seleção ou use outra visualização.
 
-**O salvamento vale até recarregar ou fechar a aba.** Use dados de teste. Contas, sincronização e persistência no banco ficam para outra etapa.
+**Experimente sem cadastro.** Importe uma planilha e edite o painel. Ao salvar, entre com Google ou com e-mail e senha. Fechar a janela de login mantém a edição. Ao concluir o acesso, o Lirio retoma o salvamento. Em **Dashboards**, reabra o painel salvo depois de recarregar a página.
+
+**O servidor de testes perde os painéis e as planilhas ao reiniciar.** As contas reais ficam no Firebase. Guarde os arquivos originais e use dados fictícios.
 
 ## Experimentar
 
@@ -41,7 +43,7 @@ Para outras tabelas, a **Análise geral** oferece contagem de linhas, soma ou m�
 
 Use CSV ou XLSX com até 5 MB, 10 mil linhas e 80 colunas, títulos distintos na primeira linha e sem totais. No CSV, use ponto para milhares e vírgula para casas decimais. Na análise financeira, use valores positivos em reais.
 
-A API recebe o arquivo para a prévia e novamente para o cálculo. O servidor processa os dados em memória. Recarregar a aba descarta os projetos e arquivos importados. O navegador guarda apenas as preferências de interface. Os gráficos e os destaques usam cálculos determinísticos.
+A API recebe o arquivo para a prévia e novamente para o cálculo. O servidor processa os dados em memória. Recarregar a aba descarta prévias e edições ainda não salvas. O navegador guarda as preferências de interface e mantém a sessão do Firebase na aba. Ao sair, os painéis privados e as prévias saem da tela. Os gráficos e os destaques usam cálculos determinísticos.
 
 ## Executar localmente
 
@@ -58,6 +60,27 @@ python -m uvicorn app.main:app --app-dir backend --port 3000
 
 Abra [localhost na porta 3000](http://localhost:3000). Para desenvolver com recarregamento automático, rode a API na porta 9000 com `--reload` e execute `npm --prefix frontend run dev` em outro terminal. O Vite encaminha os pedidos de `/api` para a porta 9000.
 
+## Configurar o acesso
+
+A execução acima permite experimentar o editor como visitante. Para salvar, escolha um dos ambientes abaixo.
+
+### Firebase real
+
+1. No console do Firebase, registre um app Web. Em **Authentication → Método de login**, ative **E-mail/senha** e **Google**. Informe o nome público e o contato de suporte.
+2. Em **Authentication → Configurações → Domínios autorizados**, inclua somente os hosts necessários ao login, sem protocolo ou caminho. Remova prévias antigas ao desativá-las.
+3. Copie `backend/.env.example` para `backend/.env`. Preencha os quatro campos públicos do SDK Web obtidos em **Configurações do projeto → Seus apps**. A API fornece esses campos ao navegador. Mantenha chaves privadas, senhas e contas de serviço fora do arquivo.
+4. Inicie o servidor com `python -m uvicorn app.main:app --app-dir backend --env-file backend/.env --port 3000`. A API consulta os certificados públicos do Google para validar os tokens.
+
+### Emulador local para testes
+
+Na raiz do repositório, execute `npx --yes firebase-tools@15.8.0 emulators:start --only auth --project demo-lirio`. Em outro terminal, com o ambiente Python ativo e a interface compilada, execute o comando abaixo.
+
+```bash
+FIREBASE_PROJECT_ID=demo-lirio FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 3000
+```
+
+Use apenas contas fictícias e mantenha o emulador restrito à máquina local. Ele aceita tokens de teste sem assinatura. Nunca configure `FIREBASE_AUTH_EMULATOR_HOST` no servidor de prévia ou em produção.
+
 ## Verificações
 
 O [GitHub Actions](.github/workflows/ci.yml) executa os testes do frontend e do backend, a compilação do React e a [validação do PostgreSQL](database/README.md) em pushes, pull requests e execuções manuais. O fluxo usa um banco temporário e não publica o aplicativo.
@@ -70,7 +93,7 @@ npm --prefix frontend run build
 (cd backend && python -m unittest discover -s tests -v)
 ```
 
-Para testar a interface com a aplicação em execução e o Chrome ou Chromium instalado, use outro terminal no mesmo ambiente Python.
+Com o emulador local e a aplicação de teste em execução, abra outro terminal no mesmo ambiente Python. O teste requer Chrome ou Chromium e recusa um projeto real.
 
 ```bash
 python -m pip install 'playwright>=1.55,<2'
@@ -122,4 +145,4 @@ Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera 
 
 ## Próximo teste
 
-Validar a criação manual e a personalização de uma cópia na sessão. A próxima integração será a de contas e persistência. A ampliação do reconhecimento automático será retomada depois, com um conjunto mais amplo de planilhas de teste.
+Validar o acesso e o salvamento por conta. A próxima integração será a persistência dos painéis no Neon e das planilhas em armazenamento privado. A ampliação do reconhecimento automático será retomada depois, com um conjunto mais amplo de planilhas de teste.

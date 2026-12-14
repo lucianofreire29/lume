@@ -26,14 +26,21 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: backend/requirements.txt
-      - name: Testar o editor manual no Chrome
+      - name: Testar o editor e o login no Chrome
         working-directory: .
+        env:
+          FIREBASE_PROJECT_ID: demo-lirio
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
         run: |
           python -m pip install -r backend/requirements.txt 'playwright>=1.55,<2'
+          npm install --prefix "$RUNNER_TEMP/firebase" firebase-tools@15.8.0 --no-fund --no-audit
+          "$RUNNER_TEMP/firebase/node_modules/.bin/firebase" emulators:start --only auth --project demo-lirio > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator=$!
           python -m uvicorn app.main:app --app-dir backend --port 3000 &
           server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
+          trap 'kill "$server" "$emulator" 2>/dev/null || true' EXIT
           curl --retry 12 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:3000/api/health
+          curl --retry 30 --retry-delay 1 --retry-connrefused -sS http://127.0.0.1:9099/ -o /dev/null
           python tests/editor_browser.py
 
   backend:

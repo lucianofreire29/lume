@@ -2,19 +2,25 @@
 
 [Voltar à visão geral](../README.md) · [Fluxo e testes](produto.md)
 
-A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. As planilhas ficam em armazenamento privado de objetos. As bibliotecas de apoio, o método de login, o fornecedor de armazenamento e o prazo de retenção após cancelamento continuam em discussão. Este documento orienta a implementação futura.
+A equipe escolheu **React com JavaScript, Python com pandas, PostgreSQL no Neon e Firebase Authentication**. O protótipo usa o Firebase para acesso. A integração do Neon e a escolha do armazenamento privado de objetos e do prazo de retenção ficam para a próxima fase.
 
 ## Importação disponível no protótipo
 
 A API lê uma tabela por vez com o módulo CSV ou openpyxl e cria um DataFrame. O módulo [profiles.py](../backend/app/profiles.py) verifica os valores das colunas e combina os tipos encontrados com os cabeçalhos. A prévia devolve três linhas de amostra, tipos, opções compatíveis e sugestões por área. A escolha de uma área preenche os campos, que continuam editáveis.
 
-Na confirmação, a API relê o arquivo e valida os campos. Para finanças, calcula os totais em centavos por mês e categoria. Para as demais análises, envia os registros normalizados. O navegador aplica os filtros e recalcula soma, média ou contagem a partir dessas linhas. Os ajustes reutilizam o arquivo na memória da aba e substituem o painel da sessão. A arquitetura abaixo descreve a versão planejada com contas e persistência.
+Na confirmação, a API relê o arquivo e valida os campos. Para finanças, calcula os totais em centavos por mês e categoria. Para as demais análises, envia os registros normalizados. O navegador aplica os filtros e recalcula soma, média ou contagem a partir dessas linhas. Os ajustes reutilizam o arquivo na memória da aba e substituem o painel da sessão. O diagrama abaixo inclui a futura persistência.
 
 ## Editor na sessão
 
 O React solicita os dados da aba selecionada à rota de importação com `mode=editor`. A API reutiliza os tipos e as colunas compatíveis da prévia, normaliza datas e números e devolve as colunas alinhadas pelas linhas originais. Desse modo, um mesmo painel pode exibir várias medidas e agrupamentos. A rota mantém as validações de leitura e a resposta usa `Cache-Control: no-store`.
 
 A configuração do painel guarda os componentes em ordem, dimensões na grade, títulos, cores, operações, referências às colunas e filtros individuais. O navegador calcula os resultados sobre os registros filtrados. Contagens distintas ignoram valores vazios. Os cálculos monetários usam centavos e a margem divide a soma do lucro pela soma da receita. Os filtros de visualização não alteram o painel salvo. O arquivo, os dados e o histórico de edição não vão para o armazenamento local do navegador.
+
+## Contas e salvamento temporário
+
+A importação e o editor são públicos. O Firebase autentica a pessoa ao salvar ou ao clicar em **Entrar**. A API oferece a configuração pública em `GET /api/auth/config`. O navegador usa persistência de sessão por aba e obtém um token atualizado do SDK para cada requisição privada.
+
+Em [accounts.py](../backend/app/accounts.py), `GET` e `POST /api/dashboards` listam e criam painéis. `PUT` e `DELETE /api/dashboards/{id}` atualizam e removem o painel da conta. A chave combina o UID do token validado e o UUID do painel. Outros usuários recebem 404. Os dados da planilha, o arquivo original em base64 e a configuração ficam em memória em um único processo até a remoção ou reinicialização. Limites temporários de 20 MB por requisição de salvamento, 40 MB por conta e 200 MB no conjunto protegem a memória do protótipo. Esses valores incluem os dados processados e a codificação do arquivo e não definem as cotas de assinatura.
 
 ## Como o painel será gerado
 
@@ -31,8 +37,8 @@ flowchart TD
   B -->|Resultados em JSON| A
 ```
 
-1. **Interface.** O React apresenta o exemplo, pede login para dados próprios e permite selecionar a planilha. Vite inicia o ambiente de desenvolvimento e Recharts desenha os gráficos.
-2. **Autenticação.** O Firebase fornece um token de identidade. A API Python valida o token e confere as permissões no espaço ativo antes de processar a planilha ou consultar um painel.
+1. **Interface.** O React apresenta o exemplo, permite selecionar a planilha e pede login ao salvar. Vite inicia o ambiente de desenvolvimento e Recharts desenha os gráficos.
+2. **Autenticação.** O Firebase fornece um token de identidade. A API Python valida o token e confere as permissões no espaço ativo antes de gravar ou consultar um painel privado.
 3. **Prévia.** A API recebe o CSV ou XLSX via HTTPS. O pandas lê os cabeçalhos e uma amostra. Para Excel, propomos o mecanismo openpyxl. O usuário confirma a aba, as colunas e a convenção de números e datas.
 4. **Análise.** O pandas valida os registros, calcula indicadores e devolve os resultados e eventuais avisos. O navegador mostra os gráficos e as linhas usadas nos cálculos.
 5. **Persistência.** A API guarda a planilha validada no armazenamento privado de objetos e grava no Neon o identificador, o tamanho e o vínculo com o projeto. Ao salvar o dashboard, registra o mapeamento, os componentes, os filtros e a aparência do relatório.
@@ -52,7 +58,7 @@ O armazenamento de objetos é separado da capacidade do banco PostgreSQL. O Clou
 
 ## Login e autorização
 
-Propomos começar com e-mail e senha gerenciados pelo Firebase, incluindo recuperação de acesso. Outra opção é entrar com Google. A escolha do método ainda está aberta.
+O Firebase oferece e-mail e senha com recuperação de acesso, além do login Google. O cadastro por senha envia um link de verificação. É possível reenviar pelo perfil. Nesta etapa, a verificação do endereço não bloqueia o salvamento. Os vínculos e permissões de empresas serão integrados com o Neon.
 
 - O React usa o SDK web do Firebase e envia o token de identidade no cabeçalho `Authorization: Bearer <token>`.
 - O servidor valida o token com `firebase_admin.auth.verify_id_token` no projeto correto. Se ele for inválido ou estiver vencido, responde com HTTP 401.

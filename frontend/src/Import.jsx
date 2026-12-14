@@ -247,8 +247,9 @@ export default function Import({ onImport, onBlank, project, existing }) {
       {!preview ? (
         <>
           <p>
-            O Lirio sugere uma análise a partir das colunas da sua planilha. Use dados fictícios. Os
-            painéis de <b>{project}</b> ficam nesta aba até recarregar.
+            O Lirio sugere uma análise a partir das colunas da sua planilha. Use dados fictícios. A
+            prévia em <b>{project}</b> fica nesta aba até recarregar. Só pedimos login ao salvar
+            pelo editor.
           </p>
           <label
             className="drop"

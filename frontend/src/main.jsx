@@ -32,6 +32,10 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
+import { setupAuth } from './auth'
+import { signOut } from 'firebase/auth'
+import { Access, VerifyEmail } from './Access'
+import { readBoards, writeBoard, deleteBoard } from './boards'
 import { api, summary, summarizeTable, money, monthLabel, rangeText, unique } from './data'
 import { Metrics, Trend, Categories, Insight } from './Charts'
 import Import from './Import'
@@ -53,9 +57,13 @@ const titles = {
   upload: 'Importar planilha',
   remap: 'Configuração do painel',
   chart: 'Evolução financeira',
-  profile: 'Espaço pessoal',
+  account: 'Minha conta',
+  login: 'Acessar o Lirio',
+  saveLogin: 'Entre para salvar',
+  saving: 'Salvando painel…',
+  warning: 'Não foi possível concluir',
 }
-function Modal({ page, close, children }) {
+function Modal({ page, close, children, busy }) {
   const ref = useRef(null)
   useEffect(() => {
     ref.current.showModal()
@@ -65,15 +73,18 @@ function Modal({ page, close, children }) {
       ref={ref}
       className={'modal ' + page}
       aria-labelledby="dialogTitle"
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!busy) close()
+      }}
       onClick={(e) => {
-        if (e.target === ref.current) close()
+        if (!busy && e.target === ref.current) close()
       }}
     >
       <div>
         <div className="cardHeader">
           <h2 id="dialogTitle">{titles[page]}</h2>
-          <button title="Fechar" className="icon" onClick={close}>
+          <button title="Fechar" disabled={busy} className="icon" onClick={close}>
             <X />
           </button>
         </div>
@@ -227,6 +238,12 @@ function App() {
   const [systemDark, setSystemDark] = useState(matchMedia('(prefers-color-scheme: dark)').matches)
   const [projects, setProjects] = useState([demoName]),
     [project, setProject] = useState(demoName)
+  const [auth, setAuth] = useState()
+  const [user, setUser] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState(null)
+  const [warning, setWarning] = useState('')
+  const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState(null)
   const [boards, setBoards] = useState([]),
     [board, setBoard] = useState(null)
@@ -260,6 +277,48 @@ function App() {
       .catch(() => setFailed(true))
     return () => media.removeEventListener('change', update)
   }, [])
+  useEffect(() => {
+    if (!ready) return
+    setupAuth()
+      .then(async (client) => {
+        if (client?.currentUser) await restore(client.currentUser)
+        setAuth(client)
+      })
+      .catch(() => setAuth(null))
+  }, [ready])
+  async function restore(account) {
+    try {
+      const saved = await readBoards(account)
+      setProjects((prev) => [...new Set([...prev, ...saved.map((b) => b.project)])])
+      saved.reverse()
+      setBoards((prev) => [...saved, ...prev.filter((b) => !b.id)])
+    } catch {
+      setNotice('Falha ao carregar painéis salvos. Recarregue a página para tentar de novo.')
+    }
+    setUser(account)
+  }
+  async function login(account, message) {
+    setNotice(message)
+    await restore(account)
+    open('')
+    if (pending) await persist(account, pending)
+  }
+  async function logout() {
+    setBusy(true)
+    try {
+      await signOut(auth)
+      setUser(null)
+      setNotice('')
+      const demo = boards.find((b) => !b.file && !b.layout)
+      setBoards([demo])
+      setProjects([demoName])
+      select(demo)
+    } catch {
+      setWarning('Não foi possível sair. Tente novamente.')
+    } finally {
+      setBusy(false)
+    }
+  }
   function preference(change) {
     const next = { ...prefs, ...change }
     setPrefs(next)
@@ -284,12 +343,12 @@ function App() {
   }
   function importBoard(data) {
     const fresh = { ...data, project }
-    setBoards([fresh, ...boards])
+    setBoards((prev) => [fresh, ...prev])
     select(fresh)
   }
   function remapBoard(data) {
     const next = { ...data, project }
-    setBoards(boards.map((b) => (b === board ? next : b)))
+    setBoards((prev) => prev.map((b) => (b === board ? next : b)))
     select(next)
   }
   function startEditor(base, blank = false) {
@@ -300,6 +359,7 @@ function App() {
   function saveEditor(source, layout) {
     const base = editor.board
     const next = {
+      id: editor.blank ? undefined : base.id,
       project,
       source,
       layout,
@@ -311,13 +371,68 @@ function App() {
       selection: base.selection,
       mode: 'manual',
     }
-    setBoards(
-      base.layout && !editor.blank ? boards.map((b) => (b === base ? next : b)) : [next, ...boards],
-    )
-    setEditor(null)
-    select(next)
-    window.scrollTo(0, 0)
+    if (user) persist(user, next)
+    else {
+      setPending(next)
+      open('saveLogin')
+    }
   }
+  async function persist(account, next) {
+    setBusy(true)
+    setPending(null)
+    open('saving')
+    try {
+      const { id } = await writeBoard(account, next)
+      const saved = { ...next, id }
+      setBoards((prev) => [saved, ...prev.filter((b) => b.id !== id)])
+      setEditor(null)
+      select(saved)
+      window.scrollTo(0, 0)
+    } catch (e) {
+      open('')
+      setWarning(
+        e.code || e instanceof TypeError
+          ? 'Confira sua conexão e sua sessão. A edição foi mantida.'
+          : e.message,
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  const name = user?.displayName || user?.email?.split('@')[0] || 'Minha conta'
+  const access = ['login', 'saveLogin', 'saving'].includes(page)
+  const dialog = warning ? (
+    <Modal page="warning" close={() => setWarning('')}>
+      <p role="alert">{warning}</p>
+    </Modal>
+  ) : (
+    access && (
+      <Modal
+        page={page}
+        busy={busy}
+        close={() => {
+          setPending(null)
+          open('')
+        }}
+      >
+        {page === 'saving' ? (
+          <p role="status">Aguarde enquanto salvamos a planilha e o painel na sua conta.</p>
+        ) : user ? (
+          <>
+            <p>Sessão restaurada para {user.email}.</p>
+            <button
+              className="primary"
+              onClick={() => (pending ? persist(user, pending) : open(''))}
+            >
+              {pending ? 'Salvar painel' : 'Continuar'}
+            </button>
+          </>
+        ) : (
+          <Access auth={auth} pending={pending} busy={busy} setBusy={setBusy} onLogin={login} />
+        )}
+      </Modal>
+    )
+  )
   function projectList() {
     return projects.map((name) => (
       <button
@@ -381,6 +496,7 @@ function App() {
     return (
       <div className={'shell ' + (blue ? 'blue ' : '') + (dark ? 'dark' : '')}>
         <Editor {...editor} close={() => setEditor(null)} save={saveEditor} />
+        {dialog}
       </div>
     )
   return (
@@ -458,14 +574,33 @@ function App() {
             >
               {dark ? <Sun /> : <Moon />}
             </button>
-            <button className="profile" onClick={() => open('profile')}>
-              <b>LF</b>
-              <span>Luciano</span>
-              <ChevronDown />
-            </button>
+            {user ? (
+              <button
+                className="profile"
+                aria-label="Minha conta"
+                disabled={!auth}
+                onClick={() => open('account')}
+              >
+                <b>{name[0].toUpperCase()}</b>
+                <span>{name.split(' ')[0]}</span>
+                <ChevronDown />
+              </button>
+            ) : (
+              <button className="outline signIn" onClick={() => open('login')}>
+                Entrar
+              </button>
+            )}
           </div>
         </header>
         <main>
+          {notice && (
+            <div role="status" className="sessionNotice">
+              {notice}
+              <button aria-label="Dispensar aviso" onClick={() => setNotice('')}>
+                <X />
+              </button>
+            </div>
+          )}
           <div className="intro">
             <div className="heading">
               <h1>{board?.title || project}</h1>
@@ -562,8 +697,9 @@ function App() {
           )}
         </main>
       </div>
-      {page && (
-        <Modal key={page} page={page} close={() => open('')}>
+      {dialog}
+      {page && !access && !warning && (
+        <Modal key={page} page={page} busy={busy} close={() => open('')}>
           {page === 'remap' && <Import existing={board} project={project} onImport={remapBoard} />}
           {page === 'upload' && (
             <Import
@@ -625,18 +761,22 @@ function App() {
               </p>
             </>
           )}
-          {page === 'profile' && (
+          {page === 'account' && user && (
             <>
-              <h3>Luciano · Perfil de demonstração</h3>
+              <h3>{user.email}</h3>
+              <VerifyEmail user={user} />
               <p>
-                Seus projetos e planilhas ficam disponíveis apenas nesta aba até recarregar a
-                página. Nenhuma conta está conectada.
+                Seus painéis salvos ficam disponíveis até o servidor de testes reiniciar. Ao sair,
+                você perde as prévias que ainda não salvou.
               </p>
-              <button className="row" onClick={() => open('settings')}>
-                <Settings />
-                Configurações
-                <ArrowRight />
-              </button>
+              <footer>
+                <button className="plain" onClick={() => open('settings')}>
+                  <Settings /> Configurações
+                </button>
+                <button className="outline" disabled={busy} onClick={logout}>
+                  Sair da conta
+                </button>
+              </footer>
             </>
           )}
           {page === 'help' && (
@@ -660,8 +800,8 @@ function App() {
                 atualizar os painéis manuais. Os filtros de visualização são temporários.
               </p>
               <p>
-                Esta demonstração mantém os arquivos apenas na sessão. Use dados fictícios e guarde
-                os originais.
+                Entre ao salvar. O servidor de testes guarda o painel e a planilha até reiniciar.
+                Use dados fictícios e guarde os originais.
               </p>
               <footer>
                 <a href="/api/example.xlsx" download>
@@ -673,17 +813,14 @@ function App() {
           )}
           {page === 'start' && (
             <>
-              <p>
-                Bem-vindo ao Lirio, Luciano. Escolha um projeto ou importe uma planilha em {project}
-                .
-              </p>
+              <p>Bem-vindo ao Lirio. Escolha um projeto ou importe uma planilha em {project}.</p>
               {projectList()}
               <footer>{launch}</footer>
             </>
           )}
           {page === 'projects' && (
             <>
-              <p>Projetos desta sessão de demonstração</p>
+              <p>Projetos com painéis salvos voltam ao entrar na conta.</p>
               {projectList()}
               <form
                 onSubmit={(e) => {
@@ -712,7 +849,7 @@ function App() {
           {page === 'boards' && (
             <>
               <p>
-                {project} · {projectBoards.length} painel(is) nesta sessão
+                {project} · {projectBoards.length} painel(is)
               </p>
               {projectBoards.map((b, i) => (
                 <button className="row" key={i} onClick={() => select(b)}>
@@ -744,9 +881,8 @@ function App() {
           {page === 'files' && (
             <>
               <p>
-                Os arquivos enviados são processados pela API e ficam na memória desta aba até
-                recarregar. Cada item representa um painel. Remover uma cópia preserva os demais
-                painéis.
+                Prévias ficam nesta aba até recarregar. Painéis salvos e suas planilhas ficam na
+                conta até o servidor reiniciar. Cada cópia pode ser removida separadamente.
               </p>
               {boards.map((b, i) => (
                 <div key={i} className="row">
@@ -764,8 +900,26 @@ function App() {
                     <button
                       className="icon"
                       title="Remover painel"
-                      onClick={() => {
-                        if (window.confirm('Remover este painel da sessão?')) {
+                      disabled={busy}
+                      onClick={async () => {
+                        if (
+                          window.confirm(
+                            b.id
+                              ? 'Remover este painel e sua planilha da conta?'
+                              : 'Remover este painel da sessão?',
+                          )
+                        ) {
+                          if (b.id) {
+                            setBusy(true)
+                            try {
+                              await deleteBoard(user, b.id)
+                            } catch {
+                              setWarning('Não foi possível remover este painel.')
+                              return
+                            } finally {
+                              setBusy(false)
+                            }
+                          }
                           const left = boards.filter((x) => x !== b)
                           setBoards(left)
                           if (b === board)

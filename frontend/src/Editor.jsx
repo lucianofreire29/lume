@@ -288,6 +288,7 @@ function Workspace({ source: s, board, blank, close, save }) {
       e.returnValue = ''
     }
     function keys(e) {
+      if (document.querySelector('dialog[open]')) return
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return
       if (e.key === 'Escape') {
         if (preview) setPreview(false)
@@ -431,7 +432,9 @@ function Workspace({ source: s, board, blank, close, save }) {
             <div className="workCanvas" ref={canvas}>
               <div className="sheetInfo">
                 <b>Área de edição</b>
-                <small>Salvo apenas nesta aba até recarregar</small>
+                <small>
+                  Ao salvar, a planilha e o painel ficam na conta até o servidor reiniciar.
+                </small>
               </div>
               {!widgets.length ? (
                 <div className="emptyEditor card">

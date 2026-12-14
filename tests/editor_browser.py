@@ -2,6 +2,7 @@
 
 import shutil
 from os import environ
+from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -14,6 +15,24 @@ def check_editor(page):
 
     def choose(name, label):
         page.get_by_role("combobox", name=name, exact=True).select_option(label=label)
+
+    fixture = page.request.get(URL + "/api/auth/config").json()
+    if not fixture["emulator"] or fixture["firebase"]["projectId"] != "demo-lirio":
+        raise RuntimeError(
+            "Use o emulador de autenticação local com o projeto demo-lirio."
+        )
+    email = f"editor-{uuid4().hex}@example.test"
+    password = uuid4().hex
+    dialog = page.locator("dialog")
+
+    def credentials(address):
+        dialog.get_by_label("E-mail", exact=True).fill(address)
+        dialog.get_by_label("Senha", exact=True).fill(password)
+
+    def logout():
+        button("Minha conta").click()
+        button("Sair da conta").click()
+        expect(button("Entrar")).to_be_visible()
 
     tiles = page.locator(".tile")
     first = tiles.first
@@ -49,6 +68,16 @@ def check_editor(page):
     button("Desfazer").click()
     expect(amount).to_contain_text("180.000,00")
     button("Salvar cópia").click()
+    expect(dialog).to_contain_text("Entre para salvar")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(tiles).to_have_count(6)
+    button("Salvar cópia").click()
+    button("Criar conta").click()
+    credentials(email)
+    button("Criar minha conta").click()
+    expect(dialog).to_have_count(0, timeout=12000)
+    expect(page.locator(".sessionNotice")).to_contain_text("verificar a conta")
     button("Filtros").click()
     choose("Valor de Data", "Jun 2025")
     expect(amount).to_contain_text("42.000,00")
@@ -89,6 +118,35 @@ def check_editor(page):
     button("Salvar painel").click()
     expect(page.locator("h1")).to_have_text("Saldo de estoque")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1366, "height": 900})
+    page.goto(URL + "/")
+    expect(button("Minha conta")).to_be_enabled()
+    button("Dashboards").click()
+    expect(page.locator("dialog .row")).to_have_count(3)
+    dialog.get_by_text("Saldo de estoque").click()
+    expect(tiles).to_have_count(5)
+    expect(amount).to_have_text("372")
+    logout()
+    expect(page.locator("h1")).to_have_text("Visão financeira")
+    button("Entrar").click()
+    button("Criar conta").click()
+    credentials("second-" + email)
+    button("Criar minha conta").click()
+    expect(button("Minha conta")).to_be_enabled()
+    button("Dashboards").click()
+    expect(page.locator("dialog .row")).to_have_count(1)
+    button("Fechar").click()
+    logout()
+    button("Entrar").click()
+    button("Esqueci minha senha").click()
+    dialog.get_by_label("E-mail", exact=True).fill(email)
+    button("Enviar link").click()
+    expect(dialog.get_by_role("status")).to_contain_text("redefinir sua senha")
+    credentials(email)
+    dialog.get_by_role("button", name="Entrar", exact=True).click()
+    expect(button("Minha conta")).to_be_enabled()
+    button("Dashboards").click()
+    expect(page.locator("dialog .row")).to_have_count(3)
 
 
 if __name__ == "__main__":
