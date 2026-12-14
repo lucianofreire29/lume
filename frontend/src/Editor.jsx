@@ -270,8 +270,6 @@ function Workspace({ source: s, board, blank, close, save }) {
   const dirty = initial.current !== layout
   const [preview, setPreview] = useState(false)
   const [selected, select] = useState(widgets[0]?.id)
-  const [over, hover] = useState(null)
-  const drag = useRef(null)
   const index = Math.max(
     0,
     widgets.findIndex((w) => w.id === selected),
@@ -324,10 +322,6 @@ function Workspace({ source: s, board, blank, close, save }) {
     changed(moveWidget(widgets, from, to))
     select(widgets[from].id)
   }
-  function stop() {
-    drag.current = null
-    hover(null)
-  }
   function reset(useSuggestion) {
     const items = useSuggestion
       ? suggested(s).map((item) => ({ ...item, id: ++sequence.current }))
@@ -340,7 +334,7 @@ function Workspace({ source: s, board, blank, close, save }) {
     if (window.innerWidth <= 800)
       settings.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
-  const edit = { selected: w?.id, select: pick, update, move, stop, over, hover, drag }
+  const edit = { selected: w?.id, select: pick, update, move }
   return (
     <div className="editorPage">
       <div className="editHead">

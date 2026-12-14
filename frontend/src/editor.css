@@ -452,9 +452,30 @@
   outline: 2px solid var(--action);
   outline-offset: 1px;
 }
-.tile.dropHere {
-  outline: 2px dashed var(--action);
+.boardGrid.sorting {
+  user-select: none;
+  overflow-anchor: none;
+}
+.boardGrid.sorting::before {
+  content: '';
+  grid-column: var(--slot-column);
+  grid-row: var(--slot-row);
+  order: var(--slot-order);
+  border-radius: var(--radius);
+  border: 2px dashed var(--action);
   background: var(--soft);
+}
+.editableGrid .movingTile {
+  position: fixed;
+  z-index: 10;
+  will-change: transform;
+  outline: 2px solid var(--action);
+  box-shadow: 0 12px 32px #061f2430;
+  cursor: grabbing;
+  opacity: 0.94;
+}
+.movingTile .dragWidget {
+  cursor: grabbing;
 }
 .dragWidget,
 .dragSize {
@@ -462,7 +483,12 @@
 }
 .dragWidget {
   cursor: grab;
-  margin-left: -8px;
+  touch-action: none;
+  user-select: none;
+  width: 30px;
+  height: 32px;
+  flex: none;
+  margin: -6px -5px -6px -12px;
 }
 .dragSize {
   position: absolute;

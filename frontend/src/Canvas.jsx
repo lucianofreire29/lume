@@ -37,6 +37,7 @@ import {
   choicesFor,
   filterRows,
 } from './editor'
+import { startDrag } from './drag'
 import './editor.css'
 
 export const icons = { kpi: Hash, bar: ChartColumn, line: ChartLine, pie: ChartPie, table: Table2 }
@@ -258,43 +259,24 @@ function Tile({ w, source: s, rows, edit, index, grid }) {
   }
   return (
     <article
-      className={
-        'card tile ' +
-        (edit?.selected === w.id ? 'activeTile ' : '') +
-        (edit?.over === index ? 'dropHere' : '')
-      }
+      className={'card tile ' + (edit?.selected === w.id ? 'activeTile' : '')}
       style={{
         '--span': size?.width ?? w.width,
         '--depth': size?.height ?? w.height,
         '--series': w.color,
       }}
       onClick={() => edit?.select(w.id)}
-      onDragOver={(e) => {
-        if (edit && edit.drag.current != null) {
-          e.preventDefault()
-          edit.hover(index)
-        }
-      }}
-      onDrop={(e) => {
-        if (edit && edit.drag.current != null) {
-          e.preventDefault()
-          edit.move(edit.drag.current, index)
-          edit.stop()
-        }
-      }}
     >
       <div className="tileHeader">
         {edit && (
           <button
             className="dragWidget"
             title="Arrastar para mover"
-            draggable
-            onDragStart={(e) => {
-              edit.drag.current = index
-              e.dataTransfer.setData('text/plain', String(index))
-              e.dataTransfer.effectAllowed = 'move'
+            onPointerDown={(e) => startDrag(e, grid.current, index, edit.move)}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (e.detail === 0) edit.select(w.id)
             }}
-            onDragEnd={edit.stop}
           >
             <GripVertical />
           </button>

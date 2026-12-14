@@ -21,7 +21,30 @@ def check_editor(page):
     page.goto(URL + "/?editor=exemplo")
     expect(tiles).to_have_count(6)
     expect(amount).to_contain_text("180.000,00")
-    first.locator(".dragWidget").drag_to(tiles.nth(1))
+    grip = first.locator(".dragWidget")
+    grip.hover()
+    page.mouse.down()
+    target = tiles.nth(1).bounding_box()
+    x = target["x"] + target["width"] / 2
+    y = target["y"] + target["height"] / 2
+    page.mouse.move(x, y, steps=6)
+    expect(page.locator(".movingTile")).to_have_count(1)
+    page.wait_for_function(
+        """([x,y]) => {
+          const r = document.querySelector('.movingTile .dragWidget').getBoundingClientRect()
+          return Math.abs(r.left+r.width/2-x)<2 && Math.abs(r.top+r.height/2-y)<2
+        }""",
+        arg=[x, y],
+    )
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    expect(page.locator(".movingTile")).to_have_count(0)
+    expect(button("Desfazer")).to_be_disabled()
+    expect(amount).to_contain_text("180.000,00")
+    page.wait_for_function(
+        """() => [...document.querySelectorAll('.tile')].every(el=>!el.getAnimations().length)"""
+    )
+    grip.drag_to(tiles.nth(1))
     expect(first.locator(".tileTitle")).to_have_text("Despesas")
     button("Desfazer").click()
     expect(amount).to_contain_text("180.000,00")
