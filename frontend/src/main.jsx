@@ -36,6 +36,7 @@ import { setupAuth } from './auth'
 import { signOut } from 'firebase/auth'
 import { Access, VerifyEmail } from './Access'
 import { readBoards, writeBoard, deleteBoard } from './boards'
+import { readAccount, createProject, saveAppearance } from './personal'
 import { api, summary, summarizeTable, money, monthLabel, rangeText, unique } from './data'
 import { Metrics, Trend, Categories, Insight } from './Charts'
 import Import from './Import'
@@ -227,14 +228,18 @@ const modes = [
   ['dark', 'Escuro', Moon],
   ['system', 'Sistema', Monitor],
 ]
+const defaultPrefs = { mode: 'system', theme: 'emerald', collapsed: false }
+
 function App() {
-  const [prefs, setPrefs] = useState(() => {
+  const [guestPrefs, setGuestPrefs] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('lirio-prefs')) || { mode: 'system', theme: 'emerald' }
+      return { ...defaultPrefs, ...JSON.parse(localStorage.getItem('lirio-prefs')) }
     } catch {
-      return { mode: 'system', theme: 'emerald' }
+      return defaultPrefs
     }
   })
+  const [accountPrefs, setAccountPrefs] = useState(defaultPrefs)
+  const [savingPrefs, setSavingPrefs] = useState(false)
   const [systemDark, setSystemDark] = useState(matchMedia('(prefers-color-scheme: dark)').matches)
   const [projects, setProjects] = useState([demoName]),
     [project, setProject] = useState(demoName)
@@ -255,6 +260,8 @@ function App() {
   const [view, setView] = useState('line'),
     [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
+  const syncAccount = Boolean(user && persistent)
+  const prefs = syncAccount ? accountPrefs : guestPrefs
   const dark = prefs.mode === 'dark' || (prefs.mode === 'system' && systemDark)
   const blue = prefs.theme === 'blue'
   useEffect(() => {
@@ -283,25 +290,33 @@ function App() {
     setupAuth()
       .then(async ({ client, persistent }) => {
         setPersistent(Boolean(persistent))
-        if (client?.currentUser) await restore(client.currentUser)
+        if (client?.currentUser) await restore(client.currentUser, persistent)
         setAuth(client)
       })
       .catch(() => setAuth(null))
   }, [ready])
-  async function restore(account) {
-    try {
-      const saved = await readBoards(account)
-      setProjects((prev) => [...new Set([...prev, ...saved.map((b) => b.project)])])
-      saved.reverse()
-      setBoards((prev) => [...saved, ...prev.filter((b) => !b.id)])
-    } catch {
-      setNotice('Falha ao carregar painéis salvos. Recarregue a página para tentar de novo.')
+  async function restore(account, sync) {
+    const [boardsResult, accountResult] = await Promise.allSettled([
+      readBoards(account),
+      sync ? readAccount(account) : null,
+    ])
+    const saved = boardsResult.status === 'fulfilled' ? boardsResult.value : []
+    const profile = accountResult.status === 'fulfilled' ? accountResult.value : null
+    setAccountPrefs(profile?.preferences || defaultPrefs)
+    setProjects((prev) => [
+      ...new Set([...prev, ...saved.map((b) => b.project), ...(profile?.projects || [])]),
+    ])
+    setBoards((prev) => [...saved.reverse(), ...prev.filter((b) => !b.id)])
+    if (boardsResult.status === 'rejected' || accountResult.status === 'rejected') {
+      setNotice(
+        'Parte dos dados da conta não pôde ser carregada. Recarregue a página para tentar novamente.',
+      )
     }
     setUser(account)
   }
   async function login(account, message) {
     setNotice(message)
-    await restore(account)
+    await restore(account, persistent)
     open('')
     if (pending) await persist(account, pending)
   }
@@ -321,12 +336,50 @@ function App() {
       setBusy(false)
     }
   }
-  function preference(change) {
+  async function preference(change) {
+    if (syncAccount) {
+      if (savingPrefs) return
+      setSavingPrefs(true)
+      setAccountPrefs({ ...prefs, ...change })
+      try {
+        setAccountPrefs(await saveAppearance(user, change))
+      } catch {
+        setAccountPrefs(prefs)
+        setWarning('Não foi possível salvar a aparência. Selecione a opção novamente para tentar.')
+      } finally {
+        setSavingPrefs(false)
+      }
+      return
+    }
     const next = { ...prefs, ...change }
-    setPrefs(next)
+    setGuestPrefs(next)
     try {
       localStorage.setItem('lirio-prefs', JSON.stringify(next))
     } catch {}
+  }
+  async function addProject(event) {
+    event.preventDefault()
+    if (busy) return
+    const field = event.currentTarget.elements.project
+    const name = field.value.trim()
+    if (!name || projects.includes(name)) {
+      field.setCustomValidity('Escolha um nome novo.')
+      field.reportValidity()
+      return
+    }
+    if (syncAccount) {
+      setBusy(true)
+      try {
+        await createProject(user, name)
+      } catch {
+        setWarning('Não foi possível criar o projeto. Tente novamente.')
+        return
+      } finally {
+        setBusy(false)
+      }
+    }
+    setProjects((prev) => [...new Set([...prev, name])])
+    select(null, name)
   }
   function open(id) {
     setDrawer(false)
@@ -486,6 +539,7 @@ function App() {
     <button
       className="icon collapse"
       title="Alternar menu"
+      disabled={savingPrefs}
       onClick={() => preference({ collapsed: !prefs.collapsed })}
     >
       {prefs.collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -584,6 +638,7 @@ function App() {
             <button
               className="icon"
               title={dark ? 'Modo claro' : 'Modo escuro'}
+              disabled={savingPrefs}
               onClick={() => preference({ mode: dark ? 'light' : 'dark' })}
             >
               {dark ? <Sun /> : <Moon />}
@@ -749,6 +804,8 @@ function App() {
                   <button
                     className={'outline ' + (prefs.theme === id ? 'selected' : '')}
                     key={id}
+                    aria-pressed={prefs.theme === id}
+                    disabled={savingPrefs}
                     onClick={() => preference({ theme: id })}
                   >
                     <i style={{ background: id === 'blue' ? '#225fe7' : '#04aa70' }} />
@@ -762,6 +819,8 @@ function App() {
                   <button
                     key={id}
                     className={'outline ' + (prefs.mode === id ? 'selected' : '')}
+                    aria-pressed={prefs.mode === id}
+                    disabled={savingPrefs}
                     onClick={() => preference({ mode: id })}
                   >
                     <Icon />
@@ -770,8 +829,9 @@ function App() {
                 ))}
               </div>
               <p>
-                As preferências são salvas neste navegador. As cores dos gráficos permanecem iguais
-                ao trocar o tema.
+                {syncAccount
+                  ? 'As preferências são salvas na sua conta.'
+                  : 'As preferências são salvas neste navegador.'}
               </p>
             </>
           )}
@@ -789,7 +849,7 @@ function App() {
                 <button className="plain" onClick={() => open('settings')}>
                   <Settings /> Configurações
                 </button>
-                <button className="outline" disabled={busy} onClick={logout}>
+                <button className="outline" disabled={busy || savingPrefs} onClick={logout}>
                   Sair da conta
                 </button>
               </footer>
@@ -836,29 +896,21 @@ function App() {
           )}
           {page === 'projects' && (
             <>
-              <p>Projetos com painéis salvos voltam ao entrar na conta.</p>
+              {!syncAccount && <p>Entre para manter os novos projetos na sua conta.</p>}
               {projectList()}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const name = e.target.project.value.trim()
-                  if (!name || projects.includes(name)) {
-                    e.target.project.setCustomValidity('Escolha um nome novo.')
-                    e.target.reportValidity()
-                    return
-                  }
-                  setProjects([...projects, name])
-                  select(null, name)
-                }}
-              >
+              <form onSubmit={addProject}>
                 <input
                   name="project"
+                  aria-label="Nome do projeto"
+                  disabled={busy}
                   required
                   maxLength={55}
                   placeholder="Nome do projeto"
                   onChange={(e) => e.target.setCustomValidity('')}
                 />
-                <button className="primary">Criar projeto</button>
+                <button className="primary" disabled={busy}>
+                  Criar projeto
+                </button>
               </form>
             </>
           )}

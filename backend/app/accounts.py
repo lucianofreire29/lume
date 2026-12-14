@@ -92,6 +92,49 @@ def require_uid(
 User = Annotated[str, Depends(require_uid)]
 
 
+def personal_database():
+    if url := os.getenv("DATABASE_URL"):
+        return PostgresBoards(url, os.getenv("DATABASE_TRANSPORT") == "neon_https")
+    return None
+
+
+def required_database():
+    if database := personal_database():
+        return database
+    raise HTTPException(503, "O ambiente precisa de um banco para salvar sua conta.")
+
+
+class PersonalProject(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=55)
+
+
+class AppearancePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    theme: Literal["emerald", "blue"] | None = None
+    mode: Literal["light", "dark", "system"] | None = None
+    collapsed: bool | None = None
+
+
+@router.get("/account")
+def read_account(uid: User):
+    return required_database().read_account(uid)
+
+
+@router.post("/account/projects")
+def create_project(uid: User, project: PersonalProject):
+    return {"name": required_database().create_project(uid, project.name)}
+
+
+@router.patch("/account/preferences")
+def update_preferences(uid: User, changes: AppearancePatch):
+    if not changes.model_dump(exclude_none=True):
+        raise HTTPException(422, "Escolha uma preferência de aparência.")
+    return required_database().update_preferences(
+        uid, changes.model_dump_json(exclude_none=True)
+    )
+
+
 class Widget(BaseModel):
     model_config = ConfigDict(extra="allow")
     id: int
@@ -151,11 +194,8 @@ MAX_BOARD_BYTES = 20_000_000
 
 @router.get("/dashboards")
 async def list_dashboards(uid: User):
-    if url := os.getenv("DATABASE_URL"):
-        return await run_in_threadpool(
-            PostgresBoards(url, os.getenv("DATABASE_TRANSPORT") == "neon_https").list,
-            uid,
-        )
+    if database := personal_database():
+        return await run_in_threadpool(database.list, uid)
     items = [
         b'{"id":"' + str(key).encode() + b'","board":' + raw + b"}"
         for (owner, key), raw in snapshots.items()
@@ -215,13 +255,8 @@ async def save_dashboard(request: Request, uid: str, board_id: UUID | None):
         raise HTTPException(422, "Confira a configuração do painel.") from exc
     if len(raw) > MAX_BOARD_BYTES:
         raise HTTPException(413, "O painel ultrapassa o limite de 20 MB.")
-    if url := os.getenv("DATABASE_URL"):
-        key = await run_in_threadpool(
-            PostgresBoards(url, os.getenv("DATABASE_TRANSPORT") == "neon_https").save,
-            uid,
-            board_id,
-            raw.decode(),
-        )
+    if database := personal_database():
+        key = await run_in_threadpool(database.save, uid, board_id, raw.decode())
         return {"id": key}
     if board_id is not None and (uid, board_id) not in snapshots:
         raise HTTPException(404, "Painel indisponível.")
@@ -239,12 +274,8 @@ async def save_dashboard(request: Request, uid: str, board_id: UUID | None):
 
 @router.delete("/dashboards/{board_id}", status_code=204)
 async def remove_dashboard(board_id: UUID, uid: User):
-    if url := os.getenv("DATABASE_URL"):
-        await run_in_threadpool(
-            PostgresBoards(url, os.getenv("DATABASE_TRANSPORT") == "neon_https").delete,
-            uid,
-            board_id,
-        )
+    if database := personal_database():
+        await run_in_threadpool(database.delete, uid, board_id)
         return
     if snapshots.pop((uid, board_id), None) is None:
         raise HTTPException(404, "Painel indisponível.")

@@ -21,6 +21,7 @@ def check_editor(page):
         raise RuntimeError(
             "Use o emulador de autenticação local com o projeto demo-lirio."
         )
+    persistent = fixture["persistent"]
     email = f"editor-{uuid4().hex}@example.test"
     password = uuid4().hex
     dialog = page.locator("dialog")
@@ -126,6 +127,18 @@ def check_editor(page):
     dialog.get_by_text("Saldo de estoque").click()
     expect(tiles).to_have_count(5)
     expect(amount).to_have_text("372")
+    if persistent:
+        button("Projetos").click()
+        dialog.get_by_label("Nome do projeto").fill("Projeto vazio")
+        button("Criar projeto").click()
+        expect(page.locator("h1")).to_have_text("Projeto vazio")
+        button("Aparência").click()
+        button("Azul corporativo").click()
+        expect(button("Azul corporativo")).to_have_attribute("aria-pressed", "true")
+        button("Escuro").click()
+        expect(button("Escuro")).to_be_enabled()
+        button("Fechar").click()
+        expect(page.locator(".shell.blue.dark")).to_have_count(1)
     logout()
     expect(page.locator("h1")).to_have_text("Visão financeira")
     button("Entrar").click()
@@ -133,6 +146,11 @@ def check_editor(page):
     credentials("second-" + email)
     button("Criar minha conta").click()
     expect(button("Minha conta")).to_be_enabled()
+    if persistent:
+        expect(page.locator(".shell.blue")).to_have_count(0)
+        button("Projetos").click()
+        expect(dialog.get_by_text("Projeto vazio")).to_have_count(0)
+        button("Fechar").click()
     button("Dashboards").click()
     expect(page.locator("dialog .row")).to_have_count(1)
     button("Fechar").click()
@@ -147,6 +165,15 @@ def check_editor(page):
     expect(button("Minha conta")).to_be_enabled()
     button("Dashboards").click()
     expect(page.locator("dialog .row")).to_have_count(3)
+    if persistent:
+        expect(page.locator(".shell.blue.dark")).to_have_count(1)
+        button("Fechar").click()
+        button("Projetos").click()
+        expect(dialog.get_by_text("Projeto vazio")).to_be_visible()
+        dialog.locator(".row", has_text="Projeto vazio").click()
+        expect(
+            page.get_by_role("heading", name="Crie seu primeiro dashboard")
+        ).to_be_visible()
 
 
 if __name__ == "__main__":

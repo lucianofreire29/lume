@@ -2,7 +2,7 @@
 
 **Da planilha ao painel interativo, em português.** Lirio é o nome provisório de um app web para quem controla um negócio no Excel e quer analisar os resultados sem montar gráficos manualmente.
 
-> **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. A autenticação usa o Firebase. A prévia salva painéis pessoais e planilhas de teste no PostgreSQL do Neon. IA e cobrança continuam em desenvolvimento.
+> **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. A autenticação usa o Firebase. A prévia salva projetos, painéis pessoais, planilhas de teste e preferências de aparência no PostgreSQL do Neon. IA e cobrança continuam em desenvolvimento.
 
 ## Editor manual
 
@@ -43,7 +43,7 @@ Para outras tabelas, a **Análise geral** oferece contagem de linhas, soma ou m�
 
 Use CSV ou XLSX com até 5 MB, 10 mil linhas e 80 colunas, títulos distintos na primeira linha e sem totais. No CSV, use ponto para milhares e vírgula para casas decimais. Na análise financeira, use valores positivos em reais.
 
-A API recebe o arquivo para a prévia e novamente para o cálculo. O servidor processa os dados em memória. Recarregar a aba descarta prévias e edições ainda não salvas. O navegador guarda as preferências de interface e mantém a sessão do Firebase na aba. Ao sair, os painéis privados e as prévias saem da tela. Os gráficos e os destaques usam cálculos determinísticos.
+A API recebe o arquivo para a prévia e novamente para o cálculo. O servidor processa os dados em memória. Recarregar a aba descarta prévias e edições ainda não salvas. As preferências de aparência de visitantes ficam no navegador. Ao entrar, as escolhas de tema, modo e menu lateral acompanham a conta. A sessão do Firebase fica na aba. Ao sair, os painéis privados e as prévias saem da tela. Os gráficos e os destaques usam cálculos determinísticos.
 
 ## Executar localmente
 
@@ -149,4 +149,4 @@ Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera 
 
 ## Próximo teste
 
-Validar o salvamento permanente por conta e a reabertura de arquivos. O armazenamento de objetos e as permissões de espaços empresariais são etapas futuras. A ampliação do reconhecimento automático será retomada depois, com um conjunto mais amplo de planilhas de teste.
+Validar a reabertura de arquivos e projetos e a recuperação da aparência em outra sessão. O armazenamento de objetos e as permissões de espaços empresariais são etapas futuras. A ampliação do reconhecimento automático será retomada depois, com um conjunto mais amplo de planilhas de teste.

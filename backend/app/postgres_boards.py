@@ -35,6 +35,22 @@ class PostgresBoards:
             [uid, str(board_id)],
         )
 
+    def read_account(self, uid):
+        value = self.query("SELECT public.lirio_read_account($1)::text", [uid])
+        return json.loads(value)
+
+    def create_project(self, uid, name):
+        return self.query(
+            "SELECT public.lirio_create_project($1, $2)::text", [uid, name]
+        )
+
+    def update_preferences(self, uid, changes):
+        value = self.query(
+            "SELECT public.lirio_update_preferences($1, $2::jsonb)::text",
+            [uid, changes],
+        )
+        return json.loads(value)
+
     def query(self, query, params):
         try:
             if self.use_https:

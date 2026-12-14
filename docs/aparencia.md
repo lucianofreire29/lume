@@ -12,7 +12,7 @@
 | Modo | Claro, Escuro ou Sistema | Define o contraste da interface. Sistema acompanha a preferência do dispositivo, inclusive quando ela muda. |
 | Menu lateral | Expandido ou recolhido | Ajusta o espaço disponível para trabalhar no painel. |
 
-Os temas combinados com os modos claro e escuro produzem quatro aparências. Sistema escolhe uma delas automaticamente. A proposta é iniciar no modo Sistema, mostrar uma prévia ao selecionar cada opção e oferecer **Salvar alterações** e **Cancelar**.
+Os temas combinados com os modos claro e escuro produzem quatro aparências. Sistema escolhe uma delas automaticamente. O modo inicial é Sistema. Cada escolha é aplicada na hora. Se o salvamento na conta falhar, o Lirio restaura a aparência anterior e informa como tentar novamente.
 
 | Tema | Claro | Escuro |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Usar os mesmos componentes React com variáveis CSS para fundo, superfície, tex
 
 A identidade do relatório é independente da preferência pessoal. Por exemplo, uma pessoa pode trabalhar com o Lirio em Esmeralda escuro e entregar ao cliente um relatório branco com gráficos azuis. Se depois escolher Azul corporativo, a paleta, os filtros, o layout e a exportação desse relatório permanecem iguais.
 
-- **Conta** — `user_preferences.theme`, `color_mode`, `language` e `sidebar_collapsed` são sincronizados via API para a pessoa autenticada. Salvar a opção `system` permite que cada dispositivo resolva o modo localmente.
+- **Conta** — `user_preferences.theme`, `color_mode` e `sidebar_collapsed` são sincronizados via API para a pessoa autenticada. Salvar a opção `system` permite que cada dispositivo resolva o modo localmente.
 - **Dashboard** — `dashboards.config.appearance` guarda a paleta e o fundo do relatório. O editor mostra o resultado final dentro de uma área independente da interface externa. Definir a paleta inicial ao criar o painel, sem depender da última pessoa que o abriu.
 - **Planos** — os recursos de marca própria, como inclusão de logotipo no relatório, continuam em avaliação. A troca do tema do aplicativo é livre em todos os planos.
 
@@ -35,5 +35,5 @@ A identidade do relatório é independente da preferência pessoal. Por exemplo,
 2. Salvar Azul corporativo escuro. Entrar em outro dispositivo e conferir se a opção foi recuperada. Uma segunda conta no mesmo navegador mantém suas próprias preferências.
 3. Em Sistema, alternar o modo do dispositivo. Em Claro ou Escuro, a mudança do dispositivo deve preservar a escolha explícita.
 4. Trocar o tema com um painel aberto. Conferir que gráficos, filtros e alterações pendentes foram preservados e que o relatório exportado mantém as cores originais.
-5. Cancelar uma prévia ou simular falha ao salvar. Restaurar a aparência anterior ao cancelar e oferecer nova tentativa se a sincronização falhar.
+5. Simular falha ao salvar. Conferir a restauração da aparência anterior e selecionar a opção novamente para tentar.
 6. Repetir a troca no teste gratuito e nos três planos. Verificar a leitura em tela pequena, o foco do teclado e o contraste de textos e controles.

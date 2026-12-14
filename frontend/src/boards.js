@@ -1,22 +1,7 @@
-async function request(user, method, id, body) {
-  const token = await user.getIdToken()
-  const res = await fetch('/api/dashboards' + (id ? '/' + id : ''), {
-    method,
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    cache: 'no-store',
-    body: body && JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}))
-    throw new Error(
-      typeof data.detail === 'string' ? data.detail : 'Não foi possível acessar seus painéis.',
-    )
-  }
-  if (res.status !== 204) return res.json()
-}
+import { accountRequest } from './personal'
 
 export async function readBoards(user) {
-  const data = await request(user, 'GET')
+  const data = await accountRequest(user, '/dashboards', 'GET')
   return data.map(({ id, board }) => {
     const file = board.file
       ? new File([Uint8Array.from(atob(board.file), (c) => c.charCodeAt(0))], board.name)
@@ -35,7 +20,7 @@ function encode(file) {
 }
 
 export async function writeBoard(user, { id, file, title, name, project, sheet, source, layout }) {
-  return request(user, id ? 'PUT' : 'POST', id, {
+  return accountRequest(user, id ? '/dashboards/' + id : '/dashboards', id ? 'PUT' : 'POST', {
     title,
     name,
     project,
@@ -45,4 +30,4 @@ export async function writeBoard(user, { id, file, title, name, project, sheet, 
     file: file ? await encode(file) : null,
   })
 }
-export const deleteBoard = (user, id) => request(user, 'DELETE', id)
+export const deleteBoard = (user, id) => accountRequest(user, '/dashboards/' + id, 'DELETE')
