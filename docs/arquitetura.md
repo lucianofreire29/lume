@@ -10,6 +10,12 @@ A API lê uma tabela por vez com o módulo CSV ou openpyxl e cria um DataFrame. 
 
 Na confirmação, a API relê o arquivo e valida os campos. Para finanças, calcula os totais em centavos por mês e categoria. Para as demais análises, envia os registros normalizados. O navegador aplica os filtros e recalcula soma, média ou contagem a partir dessas linhas. Os ajustes reutilizam o arquivo na memória da aba e substituem o painel da sessão. A arquitetura abaixo descreve a versão planejada com contas e persistência.
 
+## Editor na sessão
+
+O React solicita os dados da aba selecionada à rota de importação com `mode=editor`. A API reutiliza os tipos e as colunas compatíveis da prévia, normaliza datas e números e devolve as colunas alinhadas pelas linhas originais. Desse modo, um mesmo painel pode exibir várias medidas e agrupamentos. A rota mantém as validações de leitura e a resposta usa `Cache-Control: no-store`.
+
+A configuração do painel guarda os componentes em ordem, dimensões na grade, títulos, cores, operações, referências às colunas e filtros individuais. O navegador calcula os resultados sobre os registros filtrados. Contagens distintas ignoram valores vazios. Os cálculos monetários usam centavos e a margem divide a soma do lucro pela soma da receita. Os filtros de visualização não alteram o painel salvo. O arquivo, os dados e o histórico de edição não vão para o armazenamento local do navegador.
+
 ## Como o painel será gerado
 
 ```mermaid

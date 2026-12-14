@@ -26,6 +26,8 @@ import {
   Monitor,
   HardDrive,
   LayoutDashboard,
+  Pencil,
+  PanelTop,
   Trash2,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
@@ -33,6 +35,8 @@ import './style.css'
 import { api, summary, summarizeTable, money, monthLabel, rangeText, unique } from './data'
 import { Metrics, Trend, Categories, Insight } from './Charts'
 import Import from './Import'
+import Editor from './Editor'
+import { Dashboard } from './Canvas'
 import { sampleFromUrl } from './examples'
 import { General, GeneralTable } from './General'
 
@@ -223,6 +227,7 @@ function App() {
   const [systemDark, setSystemDark] = useState(matchMedia('(prefers-color-scheme: dark)').matches)
   const [projects, setProjects] = useState([demoName]),
     [project, setProject] = useState(demoName)
+  const [editor, setEditor] = useState(null)
   const [boards, setBoards] = useState([]),
     [board, setBoard] = useState(null)
   const [page, setPage] = useState(() => (sampleFromUrl(location.search) ? 'upload' : '')),
@@ -248,6 +253,8 @@ function App() {
         }
         setBoards([demo])
         setBoard(demo)
+        const mode = new URLSearchParams(location.search).get('editor')
+        if (mode === 'novo' || mode === 'exemplo') startEditor(demo, mode === 'novo')
         setReady(true)
       })
       .catch(() => setFailed(true))
@@ -285,6 +292,32 @@ function App() {
     setBoards(boards.map((b) => (b === board ? next : b)))
     select(next)
   }
+  function startEditor(base, blank = false) {
+    open('')
+    setEditor({ board: base, blank })
+    window.scrollTo(0, 0)
+  }
+  function saveEditor(source, layout) {
+    const base = editor.board
+    const next = {
+      project,
+      source,
+      layout,
+      title: layout.title,
+      count: source.count,
+      name: base.name,
+      file: base.file,
+      sheet: base.sheet,
+      selection: base.selection,
+      mode: 'manual',
+    }
+    setBoards(
+      base.layout && !editor.blank ? boards.map((b) => (b === base ? next : b)) : [next, ...boards],
+    )
+    setEditor(null)
+    select(next)
+    window.scrollTo(0, 0)
+  }
   function projectList() {
     return projects.map((name) => (
       <button
@@ -307,12 +340,18 @@ function App() {
     ))
   }
   const projectBoards = boards.filter((b) => b.project === project)
-  const range = dates.length ? dates : board ? [board.rows[0].period, board.rows.at(-1).period] : []
+  const manual = board?.mode === 'manual'
+  const range = dates.length
+    ? dates
+    : board && !manual
+      ? [board.rows[0].period, board.rows.at(-1).period]
+      : []
   const general = board?.mode === 'general'
-  const hasDate = !general || board.date
+  const hasDate = !manual && (!general || board.date)
   const hasGroup = general ? Boolean(board.group) : board?.hasCategory
-  const report = board ? (general ? summarizeTable : summary)(board, ...range, choices) : null
-  const used = boards.reduce((n, b) => n + (b.file?.size || 0), 0)
+  const report =
+    board && !manual ? (general ? summarizeTable : summary)(board, ...range, choices) : null
+  const used = [...new Set(boards.map((b) => b.file))].reduce((n, file) => n + (file?.size || 0), 0)
   const launch = (
     <button className="primary" title="Importar planilha" onClick={() => open('upload')}>
       <Plus />
@@ -337,6 +376,12 @@ function App() {
           'Carregando Lirio…'
         )}
       </center>
+    )
+  if (editor)
+    return (
+      <div className={'shell ' + (blue ? 'blue ' : '') + (dark ? 'dark' : '')}>
+        <Editor {...editor} close={() => setEditor(null)} save={saveEditor} />
+      </div>
     )
   return (
     <div
@@ -437,6 +482,12 @@ function App() {
                   Ajustar colunas
                 </button>
               )}
+              {board && (
+                <button className="adjust adjustBoard" onClick={() => startEditor(board)}>
+                  <Pencil />
+                  Editar dashboard
+                </button>
+              )}
             </div>
             <div className="actions">
               {board && (
@@ -474,6 +525,8 @@ function App() {
               <p>Importe uma planilha para começar.</p>
               {launch}
             </div>
+          ) : manual ? (
+            <Dashboard key={boards.indexOf(board)} source={board.source} layout={board.layout} />
           ) : !report.series.length ? (
             <div className="card empty">
               <h2>Nenhum dado para esta seleção</h2>
@@ -512,7 +565,13 @@ function App() {
       {page && (
         <Modal key={page} page={page} close={() => open('')}>
           {page === 'remap' && <Import existing={board} project={project} onImport={remapBoard} />}
-          {page === 'upload' && <Import onImport={importBoard} project={project} />}
+          {page === 'upload' && (
+            <Import
+              onImport={importBoard}
+              onBlank={(base) => startEditor(base, true)}
+              project={project}
+            />
+          )}
           {['period', 'filter'].includes(page) && (
             <Filter
               data={board}
@@ -596,6 +655,11 @@ function App() {
                 resultado. Você pode rever as colunas no próprio painel.
               </p>
               <p>
+                Para começar do zero, clique em Criar do zero na prévia da planilha. Em um painel
+                aberto, use Editar dashboard. O editor salva uma cópia do automático e permite
+                atualizar os painéis manuais. Os filtros de visualização são temporários.
+              </p>
+              <p>
                 Esta demonstração mantém os arquivos apenas na sessão. Use dados fictícios e guarde
                 os originais.
               </p>
@@ -652,18 +716,27 @@ function App() {
               </p>
               {projectBoards.map((b, i) => (
                 <button className="row" key={i} onClick={() => select(b)}>
-                  <ChartColumn />
+                  {b.layout ? <PanelTop /> : <ChartColumn />}
                   <span>
                     {b.title}
-                    <small>{b.name}</small>
+                    <small>
+                      {b.layout ? 'Manual' : 'Automático'} · {b.name}
+                    </small>
                   </span>
                   {board === b ? <Check /> : <ChevronRight />}
                 </button>
               ))}
               <footer>
-                <button className="plain" onClick={() => open('projects')}>
-                  Trocar projeto
-                </button>
+                {board ? (
+                  <button className="outline" onClick={() => startEditor(board, true)}>
+                    <Plus />
+                    Criar do zero
+                  </button>
+                ) : (
+                  <button className="plain" onClick={() => open('projects')}>
+                    Trocar projeto
+                  </button>
+                )}
                 {launch}
               </footer>
             </>
@@ -672,7 +745,8 @@ function App() {
             <>
               <p>
                 Os arquivos enviados são processados pela API e ficam na memória desta aba até
-                recarregar. Excluir o arquivo também remove seu painel.
+                recarregar. Cada item representa um painel. Remover uma cópia preserva os demais
+                painéis.
               </p>
               {boards.map((b, i) => (
                 <div key={i} className="row">
@@ -680,18 +754,18 @@ function App() {
                   <span>
                     {b.name}
                     <small>
-                      {b.project} · {b.count} registros
+                      {b.title} · {b.project} · {b.count} registros
                     </small>
                   </span>
                   <button title="Baixar arquivo" className="icon" onClick={() => download(b)}>
                     <Download />
                   </button>
-                  {b.file && (
+                  {(b.file || b.layout) && (
                     <button
                       className="icon"
-                      title="Remover arquivo e painel"
+                      title="Remover painel"
                       onClick={() => {
-                        if (window.confirm('Remover o arquivo e o painel desta sessão?')) {
+                        if (window.confirm('Remover este painel da sessão?')) {
                           const left = boards.filter((x) => x !== b)
                           setBoards(left)
                           if (b === board)

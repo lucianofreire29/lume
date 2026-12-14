@@ -30,6 +30,14 @@ O espaço pessoal tem apenas seu proprietário. Para trabalhar em equipe, a empr
 5. A pessoa pode usar o painel gerado ou editar gráficos e indicadores. Pode arrastar, redimensionar, adicionar, remover e configurar os componentes, desfazer ou refazer alterações e salvar o painel com um nome.
 6. Na próxima visita, o painel carrega a planilha salva. Ao substituí-la por uma versão nova, a pessoa confirma o mapeamento de colunas que mudaram antes de aplicar a atualização.
 
+## Validação do editor na sessão
+
+1. Na prévia do exemplo de estoque, escolha **Criar do zero**. Adicione um indicador de quantidade e uma tabela por produto. O cartão deve totalizar 372.
+2. No filtro da tabela, escolha Papelaria. O cartão mantém 372. Ao visualizar, filtre o painel inteiro por Acessórios. O cartão passa a 72 e a tabela fica sem dados, pois os filtros se combinam.
+3. Remova o filtro geral e salve. Reabra o painel pelo menu Dashboards, mova e redimensione os componentes, desfaça e refaça a alteração. Descartar a edição deve preservar a versão anterior.
+4. Edite o exemplo financeiro, salve uma cópia e confira os dois painéis. No mês de junho, o faturamento do exemplo deve somar R$ 42.000.
+5. Confira os dois temas e a disposição dos componentes na tela do celular. O salvamento ainda depende da aba aberta.
+
 ## Testes para a primeira entrega
 
 | Cenário | Resultado que deve ser observado |
@@ -79,6 +87,9 @@ O lançamento prevê **sete dias sem cartão** para experimentar os recursos Pro
 Ao alcançar a cota, mostrar o consumo e permitir liberar espaço ou mudar de plano. Preservar os projetos existentes. Definir antes do lançamento o que ocorre com os arquivos após o teste, cancelamento ou redução de plano. A proposta inicial é permitir consulta e download por 30 dias após o teste, com aviso antes da remoção.
 
 ## Etapas de entrega
+
+O **editor manual** funciona na sessão, com tela em branco e personalização de uma cópia do painel automático. O reconhecimento atual continua disponível. Novas regras de detecção ficam para depois da conclusão dos demais fluxos do produto, quando houver planilhas de teste variadas para medir acertos e regressões. Os testes de importação existentes continuam ativos.
+
 
 1. **Protótipo para testes internos** — importar CSV e XLSX fictícios, validar os cálculos, gerar gráficos automaticamente e testar o editor e os [dois temas](aparencia.md).
 2. **Projetos privados** — conectar Firebase, PostgreSQL e armazenamento de objetos. Salvar arquivos, preferências e painéis. Validar a separação entre espaços, as permissões por perfil e o limite de armazenamento de cada espaço.

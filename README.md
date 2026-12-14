@@ -4,6 +4,18 @@
 
 > **Protótipo 0.1** — painéis para diferentes áreas com React, FastAPI e pandas. Use dados fictícios. O perfil Luciano é demonstrativo. Os serviços de autenticação, banco, armazenamento permanente, IA e cobrança ainda não estão conectados.
 
+## Editor manual
+
+- Para começar em branco, clique em **Criar do zero** na prévia da importação. A opção também aparece em **Dashboards** quando há um painel aberto. Nesse caso, ela reutiliza a mesma planilha.
+- Para personalizar um painel automático, clique em **Editar dashboard**. **Salvar cópia** mantém o original e cria um painel manual. Em um painel manual, **Salvar painel** atualiza a versão da sessão.
+- Adicione indicadores, gráficos de barras, linhas ou pizza e tabelas. Selecione um componente para escolher coluna, cálculo, agrupamento, título e cor. **Valores únicos** conta valores distintos preenchidos. **Registros** conta as linhas.
+- Mova os componentes pela alça e arraste o canto inferior direito para ajustar o tamanho. As setas e os seletores de largura e altura também funcionam pelo teclado. Em telas estreitas, os componentes se empilham para facilitar a leitura.
+- **Desfazer** e **Refazer** guardam até 50 alterações durante a edição. **Visualizar** permite experimentar o painel antes de salvar. Um filtro configurado no componente é mantido com ele. Os filtros gerais da visualização são temporários e se combinam com os filtros individuais.
+
+O painel usa uma aba de uma planilha por vez. As datas são agrupadas por mês. Barras e linhas mostram até 30 grupos e a tabela permite conferir os demais. Gráficos de pizza com mais de seis categorias combinam os grupos restantes em **Demais** para soma e contagem. Com outras operações, filtre a seleção ou use outra visualização.
+
+**O salvamento vale até recarregar ou fechar a aba.** Use dados de teste. Contas, sincronização e persistência no banco ficam para outra etapa.
+
 ## Experimentar
 
 Em **Importar planilha**, escolha **Estoque** e clique em **Usar exemplo**. A prévia sugere somar a quantidade por categoria. Clique em **Gerar dashboard** para conferir as 372 unidades. Em **Ajustar colunas**, mude o agrupamento para **Produto** e aplique a alteração. Selecione **Lápis** para conferir 160 unidades.
@@ -58,6 +70,15 @@ npm --prefix frontend run build
 (cd backend && python -m unittest discover -s tests -v)
 ```
 
+Para testar a interface com a aplicação em execução e o Chrome ou Chromium instalado, use outro terminal no mesmo ambiente Python.
+
+```bash
+python -m pip install 'playwright>=1.55,<2'
+python tests/editor_browser.py
+```
+
+O teste usa apenas os exemplos fictícios. Os endereços locais [editor em branco](http://localhost:3000/?editor=novo) e [editor com exemplo financeiro](http://localhost:3000/?editor=exemplo) abrem diretamente o editor.
+
 O código da interface fica em `frontend/`, a API em `backend/` e as migrações de desenvolvimento em `database/`. Os documentos a seguir descrevem também funcionalidades planejadas para versões futuras.
 
 ## Uma pergunta para testar a ideia
@@ -101,4 +122,4 @@ Neste exemplo, as despesas cobrem todos os custos. O resultado de março supera 
 
 ## Próximo teste
 
-Verificar se uma lojista consegue encontrar o resultado de março, ajustar o gráfico e reabrir o painel em outro aparelho com a mesma planilha e as preferências da conta.
+Validar a criação manual e a personalização de uma cópia na sessão. A próxima integração será a de contas e persistência. A ampliação do reconhecimento automático será retomada depois, com um conjunto mais amplo de planilhas de teste.

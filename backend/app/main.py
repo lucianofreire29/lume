@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
+from .editor import editor_source
 from .finance import InvalidSheet, analyze, example, read_table
 from .profiles import general, suggest
 
@@ -62,6 +63,8 @@ async def upload(
     try:
         frame, sheets = await run_in_threadpool(read_table, data, kind, sheet)
         metadata = await run_in_threadpool(suggest, frame, sheets)
+        if mode == "editor":
+            return await run_in_threadpool(editor_source, frame, metadata)
         if period is None:
             return metadata
         if mode == "general":

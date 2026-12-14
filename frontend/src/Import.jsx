@@ -184,7 +184,7 @@ function Mapping({ preview, selection, change, startEditing }) {
   )
 }
 
-export default function Import({ onImport, project, existing }) {
+export default function Import({ onImport, onBlank, project, existing }) {
   const [file, setFile] = useState(existing?.file)
   const [preview, setPreview] = useState(existing?.preview)
   const [sheet, setSheet] = useState(existing?.sheet || 0)
@@ -352,12 +352,23 @@ export default function Import({ onImport, project, existing }) {
         </p>
       )}
       <footer>
-        {preview && (
-          <small>
-            {existing
-              ? 'O painel será atualizado e os filtros serão limpos.'
-              : 'Confira as colunas antes de continuar.'}
-          </small>
+        {preview && existing && <small>O painel será atualizado e os filtros serão limpos.</small>}
+        {preview && !existing && (
+          <button
+            className="outline"
+            disabled={busy}
+            onClick={() =>
+              onBlank({
+                file,
+                sheet,
+                selection,
+                name: file.name,
+                title: file.name.replace(/\.[^.]+$/, ''),
+              })
+            }
+          >
+            Criar do zero
+          </button>
         )}
         {preview && (
           <button className="primary" disabled={busy} onClick={() => read(file, sheet, true)}>
